@@ -2,7 +2,9 @@
 
 Macchine per fare tekno, suonarla dal vivo e costruirle attorno il sound system. Ognuna è un singolo file HTML che si apre nel browser, anche offline.
 
-La libreria è `index.html`.
+**Sito:** https://doclab.alessandro-temi.com
+
+La libreria è `index.html`. Ogni modifica a questo repo va online da sola.
 
 ## Aggiungere un'app
 
