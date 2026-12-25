@@ -1,12 +1,12 @@
 # DocLAB
 
-Macchine per fare tekno, suonarla dal vivo e costruirle attorno il sound system. Ognuna è un singolo file HTML che si apre nel browser.
+Macchine per fare tekno, suonarla dal vivo e costruirle attorno il sound system. Ognuna è un singolo file HTML che si apre nel browser, anche offline.
 
-**Sito:** https://alessandrotemi.github.io/DocLab/
+La libreria è `index.html`.
 
 ## Aggiungere un'app
 
-Carica il file `.html` nella cartella principale del repo: la libreria lo trova da sola. Se il nome corrisponde a una scheda già pronta (AcidBox, KF-9, 303Doc, Electribe 3s, Nekron, TeknoRack, MasterCheck, MixStage, Stack 3D, Cabinet Designer), quella scheda si attiva. Altrimenti ne nasce una nuova, che legge questi dati dall'`<head>` del file:
+Carica il file `.html` (o `.pdf`) nella cartella principale del repo: la libreria lo trova da sola. Se il nome corrisponde a una scheda già pronta (AcidBox, KF-9, 303Doc, Electribe 3s, Nekron, TeknoRack, ACID LAB, SQ-2, MINDWARP, E2S VOICE LAB, MasterCheck, Mappa Musica, MixStage, Sound System 3D, Cabinet Designer), quella scheda si attiva. Altrimenti ne nasce una nuova, che legge questi dati dall'`<head>` del file:
 
 ```html
 <title>Nome dell'app</title>
@@ -15,6 +15,10 @@ Carica il file `.html` nella cartella principale del repo: la libreria lo trova 
 <meta name="doclab:version" content="1.0">
 ```
 
-Categorie: `strumenti`, `live`, `audio`, `pa`, `altro`.
+Categorie: `strumenti`, `live`, `audio`, `pa`, `altro`, `guide`. I PDF finiscono da soli in Guide, l'ultima sezione.
 
-Per mostrare una schermata, carica un'immagine `.png`, `.jpg` o `.webp` con lo stesso nome del file: `303Doc.html` e `303Doc.png`.
+Per mostrare una schermata, carica un'immagine `.png`, `.jpg` o `.webp` con lo stesso nome del file: `303Doc.html` e `303Doc.png`. Quelle delle app già in libreria stanno in `schermate/`.
+
+## Aggiornare un'app
+
+Ricarica il file con lo stesso nome: il sito mostra la versione nuova da solo.
