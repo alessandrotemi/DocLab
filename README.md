@@ -8,7 +8,7 @@ La libreria è `index.html`. Ogni modifica a questo repo va online da sola.
 
 ## Aggiungere un'app
 
-Carica il file `.html` (o `.pdf`) nella cartella principale del repo: la libreria lo trova da sola. Se il nome corrisponde a una scheda già pronta (AcidBox, KF-9, 303Doc, Electribe 3s, Nekron, TeknoRack, ACID LAB, SQ-2, MINDWARP, E2S VOICE LAB, MasterCheck, Mappa Musica, MixStage, Sound System 3D, Cabinet Designer), quella scheda si attiva. Altrimenti ne nasce una nuova, che legge questi dati dall'`<head>` del file:
+Carica il file `.html` nella cartella principale del repo: la libreria lo trova da sola. Se il nome corrisponde a una scheda già pronta (AcidBox, KF-9, 303Doc, Electribe 3s, Nekron, TeknoRack, ACID LAB, SQ-2, MINDWARP, E2S VOICE LAB, MasterCheck, Mappa Musica, MixStage, Sound System 3D, Cabinet Designer), quella scheda si attiva. Altrimenti ne nasce una nuova, che legge questi dati dall'`<head>` del file:
 
 ```html
 <title>Nome dell'app</title>
@@ -17,7 +17,7 @@ Carica il file `.html` (o `.pdf`) nella cartella principale del repo: la libreri
 <meta name="doclab:version" content="1.0">
 ```
 
-Categorie: `strumenti`, `live`, `audio`, `pa`, `altro`, `guide`. I PDF finiscono da soli in Guide, l'ultima sezione.
+Categorie: `strumenti`, `live`, `audio`, `pa`, `altro`. La libreria mostra solo applicazioni: PDF e altri documenti vengono ignorati.
 
 Per mostrare una schermata, carica un'immagine `.png`, `.jpg` o `.webp` con lo stesso nome del file: `303Doc.html` e `303Doc.png`. Quelle delle app già in libreria stanno in `schermate/`.
 

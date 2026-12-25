@@ -134,8 +134,7 @@ const CATS={
   live:['Live','Sequencer, visual e prove per salire a suonare con l’hardware.'],
   audio:['Audio','Controllo del mix e del master, prima che lo senta la pista.'],
   pa:['Sound system','Dalla singola cassa al muro montato.'],
-  altro:['Altro','Il resto del laboratorio.'],
-  guide:['Guide','Da leggere prima di accendere l’impianto.']
+  altro:['Altro','Il resto del laboratorio.']
 };
 
 /* ───────── Catalogo ─────────
@@ -172,9 +171,7 @@ const APPS=[
  {id:'stack3d',n:'Sound System 3D',c:'pa',v:'3.2',m:['soundsystem3d','stack','configuratore','muro'],file:'SoundSystem3D.html',pic:'schermate/stack3d.webp',d:'Monta il muro di casse in 3D: automatico, oppure trascinando le casse una per una.',
   f:['Casse reali: infra, W-bin, kick e top','Peso, stabilità, consumi e generatore da noleggiare','Campo audio sul pubblico e canali ampli già divisi'],w:'iPad, telefono, computer'},
  {id:'cabinet',n:'Cabinet Designer',c:'pa',v:'2.2',m:['cabinet','speaker'],file:'CabinetDesigner.html',pic:'schermate/cabinet.webp',d:'Progetta una cassa partendo dall’altoparlante: volume, porte, risposta e pannelli da tagliare.',
-  f:['15 tipi di cassa in 3D, dal reflex al W-bin','Escursione del cono, velocità dell’aria e SPL massimo','Tavole tecniche stampabili con lista di taglio'],w:'iPad, computer'},
- {id:'guidalive',n:'Guida al live',c:'guide',m:['guidalive'],file:'Guida_Live.pdf',pic:'schermate/guidalive.webp',d:'Come preparare un set tribe, acid e tekno a 171 BPM con Ableton e Korg Gadget.',
-  f:['Catene di effetti per ogni gruppo di strumenti','Macro, cambio di tonalità e master per un impianto grande','Mappatura dell’Akai MIDImix e checklist prima di suonare'],w:'PDF, 11 pagine'}
+  f:['15 tipi di cassa in 3D, dal reflex al W-bin','Escursione del cono, velocità dell’aria e SPL massimo','Tavole tecniche stampabili con lista di taglio'],w:'iPad, computer'}
 ];
 const IMG={/*IMG*/};
 
@@ -202,7 +199,6 @@ const FACE={
  acidpilot:()=>`<rect width="320" height="200" rx="14" fill="#8C1218"/>`+R(24,20,272,160,'#050506',20)+R(32,27,256,146,'#131416',13)+C(42,100,3.5,'#050506')+T(56,48,'SQ-2','#fff',15)+R(222,35,56,17,'#2a0607')+T(228,48,'150.0','#ff4b42',11)+rep(2,t=>R(56,58+t*37,222,31,'#1f2124',5)+rep(16,i=>`<rect class="st" style="--n:${i};--on:#fff;--off:${t?'#a8abb0':'#ff3b30'}" x="${62+i*13.2}" y="${64+t*37+[3,3,1,3,0,2,3,1,3,3,2,0,3,1,2,3][(i+t*5)%16]*5}" width="11" height="4.5" rx="1" fill="${t?'#a8abb0':'#ff3b30'}"/>`))+rep(8,i=>R(56+i*28,136,24,28,i==1?'#D7282F':'#2c2f33',5)),
  mindwarp:()=>{const q=rnd(4242);return body('#0A0814','rgba(255,255,255,.08)')+rep(430,()=>{const a=q()*6.283,d=Math.pow(q(),.55),r=16+d*104,x=160+Math.cos(a)*r*1.42,y=100+Math.sin(a)*r*(.72+.2*Math.sin(a*3));return x>6&&x<314&&y>6&&y<194?C(x.toFixed(1),y.toFixed(1),(.8+q()*3.1*d).toFixed(1),['#ff8a4a','#8f6bff','#ff5fa8','#5a7bff','#ffd9b0'][q()*5|0],`opacity="${(.45+q()*.55).toFixed(2)}"`):''})+T(18,184,'MINDWARP','#fff',15)},
  voicelab:()=>body('#19191B')+T(16,30,'E2S VOICE LAB','#e3262f',15)+R(214,14,90,20,'#120d02')+T(222,29,'F# DORICO','#ffb000',11)+rep(16,i=>R(14+(i%8)*36.6,44+(i>>3)*33,33,29,i==2?'#3a1113':'#26262a',4,i==2?'stroke="#e3262f" stroke-width="2"':'')+R(19+(i%8)*36.6,50+(i>>3)*33,10+(i*7)%13,4,'#ffb000',1))+knobs(7,34,130,42,12,'#0c0c0d','#ffb000',11)+rep(2,r=>rep(16,i=>`<rect class="st" style="--n:${i};--on:#fff;--off:${(i*(r+3)+r)%5<2?'#ffb000':'#2c2c31'}" x="${15+i*18.2}" y="${156+r*16}" width="15.5" height="12" rx="2" fill="${(i*(r+3)+r)%5<2?'#ffb000':'#2c2c31'}"/>`)),
- guidalive:()=>`<rect width="320" height="200" rx="14" fill="#D9D6CE"/>`+R(70,14,196,186,'#B9B5AA',3)+R(58,10,196,190,'#fff',3)+T(74,40,'Guida al live','#141414',19)+T(74,60,'171 BPM','#D7282F',14)+rep(8,i=>[0,1,2].map(k=>C(86+i*20,84+k*17,5.5,k?'#2B2D31':'#D7282F')).join('')+R(84+i*20,134,4,52,'#2B2D31',1)+R(79+i*20,140+[8,20,4,28,14,34,10,24][i],14,8,i==3?'#D7282F':'#8b8f96',2)),
  mastercheck:()=>body('#2A211A')+T(16,30,'MasterCheck','#F3E7CF',16)+R(236,14,68,20,'#120c07')+T(245,29,'−9.4','#ffb000',13)+rep(2,i=>{const x=14+i*149;return R(x,44,143,92,'#F3E7CF',6)+L(`M${x+18} 112Q${x+71} 44 ${x+125} 112`,'#2A211A',2)+L(`M${x+98} 86Q${x+114} 97 ${x+125} 112`,'#D7282F',5)+rep(9,k=>{const a=(-52+k*13)*Math.PI/180;return L(`M${x+71+Math.sin(a)*62} ${132-Math.cos(a)*56}L${x+71+Math.sin(a)*70} ${132-Math.cos(a)*63}`,'#2A211A',1.6)})+L(`M${x+71} 134L${x+71+[26,14][i]} 66`,'#141414',2.4)+C(x+71,136,9,'#141414')})+R(14,146,292,40,'#120c07',5)+L('M20 166'+rep(56,i=>{const h=4+Math.abs(Math.sin(i*.9)*Math.cos(i*.21))*13;return `M${22+i*5} ${166-h}V${166+h}`}),'#ffb000',2.6),
  mappamusica:()=>{const P=[[70,96,9],[118,62,6],[128,128,12],[176,92,15],[214,48,7],[232,126,10],[270,88,8],[166,162,7],[92,156,5],[284,150,6]],E=[[0,1],[0,2],[1,3],[2,3],[3,4],[3,5],[4,6],[5,6],[2,7],[5,7],[2,8],[5,9],[1,4]];return body('#12151D','rgba(255,255,255,.1)')+E.map(([a,b],i)=>L(`M${P[a][0]} ${P[a][1]}Q${(P[a][0]+P[b][0])/2-12} ${(P[a][1]+P[b][1])/2+14} ${P[b][0]} ${P[b][1]}`,['#8b6cff','#22d3ee','#60a5fa'][i%3],1.8,'opacity=".75"')).join('')+P.map((q,i)=>C(q[0],q[1],q[2],['#ff9a3c','#ffd04a','#ff5a3c','#f0362c'][i%4])).join('')+T(16,30,'Mappa Musica','#fff',16)},
  mixstage:()=>body('#0E1411')+T(16,30,'MixStage','#8dffb0',16)+rep(4,t=>R(14,42+t*25,130,21,'#18211C',3)+rep(20,i=>{const h=3+Math.abs(Math.sin(i*(1.1+t*.4))*7);return R(19+i*6,52.5+t*25-h,3.6,h*2,['#ff5a4c','#ffd04a','#5ad0ff','#8dffb0'][t],1)}))+R(152,42,154,96,'#050806',4)+[['#ff5a4c','M156 134C168 40 184 60 200 118s30 14 40 16'],['#ffd04a','M156 134c20-10 28-70 46-60s22 50 66 60'],['#5ad0ff','M190 134c20-6 34-54 58-58s34 34 54 58']].map(a=>L(a[1],a[0],3)).join('')+rep(8,i=>R(14+i*36.8,148,33,38,'#18211C',4)+R(27+i*36.8,152,6,30,'#050806',2)+R(20+i*36.8,156+[12,4,16,8,18,6,10,14][i],20,7,i==2?'#ff5a4c':'#cfe0d5',2)),
@@ -265,7 +261,7 @@ const draw=()=>{wall();tabs();lib()};
 draw();route();
 
 /* ───────── Aggiornamento dal repo (GitHub Pages, Cloudflare o dominio proprio) ───────── */
-const norm=s=>s.toLowerCase().replace(/\.(html?|pdf)$/,'').replace(/[^a-z0-9]/g,'');
+const norm=s=>s.toLowerCase().replace(/\.html?$/,'').replace(/[^a-z0-9]/g,'');
 const title=s=>s.split(/\s[—–|]\s/)[0].trim();
 async function meta(file){
   const r=await fetch(encodeURI(file),{headers:{Range:'bytes=0-8191'}});if(!r.ok)throw 0;
@@ -287,13 +283,13 @@ async function sync(){
   }catch{try{list=JSON.parse(localStorage.getItem(key))}catch{}}
   if(!Array.isArray(list))return;                       /* GitHub non risponde: resta il catalogo di base */
   for(const a of APPS)delete a.file;
-  const html=list.filter(n=>/\.(html?|pdf)$/i.test(n)&&!/^(index|404)\./i.test(n));
+  const html=list.filter(n=>/\.html?$/i.test(n)&&!/^(index|404)\./i.test(n));
   await Promise.all(html.map(async n=>{
     const k=norm(n);let a=APPS.find(a=>!a.file&&a.m?.some(m=>k.includes(m)));
-    const m=/\.pdf$/i.test(n)?{}:await meta(n).catch(()=>({}));
-    if(!a){a={id:'app-'+k,n:title(m.t||n.replace(/\.(html?|pdf)$/i,'').replace(/[_-]+/g,' ')),c:CATS[m.c]?m.c:/\.pdf$/i.test(n)?'guide':'altro',d:m.d||'',f:[],w:''};APPS.push(a)}
+    const m=await meta(n).catch(()=>({}));
+    if(!a){a={id:'app-'+k,n:title(m.t||n.replace(/\.html?$/i,'').replace(/[_-]+/g,' ')),c:CATS[m.c]?m.c:'altro',d:m.d||'',f:[],w:''};APPS.push(a)}
     a.file=n;if(m.v)a.v=m.v;
-    const base=n.replace(/\.(html?|pdf)$/i,'');const p=list.find(x=>/\.(png|jpe?g|webp)$/i.test(x)&&x.replace(/\.\w+$/,'')===base);if(p)a.pic=encodeURI(p);
+    const base=n.replace(/\.html?$/i,'');const p=list.find(x=>/\.(png|jpe?g|webp)$/i.test(x)&&x.replace(/\.\w+$/,'')===base);if(p)a.pic=encodeURI(p);
   }));
   const on=APPS.filter(a=>a.file).length;$('sync').textContent=`${on} schede aperte su ${APPS.length}, lette dal repo ${repo}`;
   draw();if($('card').open&&now)card(now);else route();
