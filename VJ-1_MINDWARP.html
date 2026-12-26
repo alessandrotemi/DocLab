@@ -6,7 +6,7 @@
 <title>VJ-1 MINDWARP — Visual Engine</title>
 <meta name="description" content="Motore di visual audio-reattivi per live tekno/mental: 100 preset a particelle e fluidi su GPU con luce volumetrica, due deck, pad XY, MIDI e sync al battito.">
 <meta name="doclab:category" content="strumenti">
-<meta name="doclab:version" content="2.0.0">
+<meta name="doclab:version" content="2.1.0">
 <style>
 :root{--panel:rgba(9,11,13,.92);--edge:rgba(255,255,255,.08);--txt:#c9d2d6;--dim:#5f6a70;--acc:#8fe3ff;--amb:#ffb000;--red:#ff3b30}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -558,6 +558,7 @@ const BT={odf:new Float32Array(1700),oi:0,on:0,hopT:256/48000,P:0,tNext:0,conf:0
     if(this.cand>=3){this.P=P;this.cand=0;this.conf*=.5;}
   },
   tap(){
+    if(MC.on()){MC.here();fireBeat(1,false);toast('Battere spostato qui');return;}
     const now=A.ctx?A.ctx.currentTime:performance.now()/1000;
     if(this.taps.length&&now-this.taps[this.taps.length-1]>2)this.taps=[];
     this.taps.push(now);if(this.taps.length>6)this.taps.shift();
@@ -566,6 +567,7 @@ const BT={odf:new Float32Array(1700),oi:0,on:0,hopT:256/48000,P:0,tNext:0,conf:0
   },
   update(){
     if(!A.ctx)return;
+    if(MC.on()){MC.drive();while(this.raw.length){const o=this.raw.shift();if(o[2])fireBeat(1,true);}return;}
     const now=A.ctx.currentTime;
     if(now-this.estT>.5){this.estT=now;this.tempo();}
     const outLat=A.kind==='mic'?0:(A.ctx.outputLatency||0)+(A.ctx.baseLatency||0);
@@ -583,6 +585,19 @@ const BT={odf:new Float32Array(1700),oi:0,on:0,hopT:256/48000,P:0,tNext:0,conf:0
       if(o[2])fireBeat(1,true);
       else if(!this.locked()&&now-o[0]<.2)fireBeat(clamp(.4+o[1]*.2,.5,1),false);}
   }
+};
+/* ---- MIDI CLOCK: quando arriva comanda lui. Tempo da una retta sugli ultimi 48 tick, colpi e cambi scena sulla battuta vera ---- */
+const MC={i:-1,b:[],P:0,a:0,seen:0,next:0,start:false,
+  on(){return this.P>0&&performance.now()-this.seen<600;},
+  bpm(){return 60000/(this.P*24);},
+  tick(t){this.i++;if(t-this.seen>400||t<this.seen)this.b=[];this.seen=t;this.b.push([this.i,t]);if(this.b.length>96)this.b.shift();
+    const n=this.b.length;if(n<12)return;let mx=0,my=0,sx=0,sy=0;for(const q of this.b){mx+=q[0]/n;my+=q[1]/n;}for(const q of this.b){sx+=(q[0]-mx)**2;sy+=(q[0]-mx)*(q[1]-my);}
+    const P=sy/sx;if(P>7&&P<45){const f=!this.P;this.P=P;this.a=my-P*mx;if(f){this.next=Math.ceil(this.i/24);toast('CLOCK MIDI agganciato · '+this.bpm().toFixed(1)+' BPM');}}},
+  go(){this.i=-1;this.next=0;this.b=[];this.start=true;L.count=0;},
+  here(){const t=performance.now(),k=(t-this.a)/this.P;this.i-=Math.round(k-Math.round(k/24)*24);const d=Math.round(k-Math.round(k/24)*24);this.b.forEach(q=>q[0]-=d);this.a+=d*this.P;this.next=Math.ceil((t-this.a)/this.P/24+.3);},
+  drive(){const t=performance.now(),lat=A.ctx&&A.kind!=='mic'&&A.kind!=='none'?((A.ctx.outputLatency||0)+(A.ctx.baseLatency||0))*1000:0,x=(t+28-lat-this.a)/(this.P*24);
+    if(x-this.next>4)this.next=Math.floor(x);let g=0;while(x>=this.next&&g++<3){fireBeat(this.next%4===0?1:.82,false);this.next++;}
+    BT.P=this.P*24/1000;BT.conf=1;if(A.ctx)BT.tNext=A.ctx.currentTime+((this.a+this.next*24*this.P)-t)/1000;L.bpm=this.bpm();L.ph=clamp(x-Math.floor(x));}
 };
 /* ---- analysis: bands, auto-gain ---- */
 const L={streak:0,bass:0,mid:0,high:0,lvl:0,beat:0,ph:0,bpm:0,last:0,ints:[],flux:[],prevB:0,count:0,trk:{},drop:0};
@@ -608,6 +623,7 @@ function sm(cur,tgt,dt,r){return cur+(tgt-cur)*(1-Math.exp(-dt*(tgt>cur?45:r)));
 function analyse(dt,now){
   if(A.kind==='none'||!A.an){ // senza audio: respiro lento, il motore resta vivo
     const t=now;L.bass=.25+.15*Math.sin(t*1.3);L.mid=.2+.1*Math.sin(t*.7);L.high=.1;L.lvl=.2;L.beat*=Math.exp(-dt*6);L.snare=(L.snare||0)*Math.exp(-dt*9);
+    if(MC.on()){MC.drive();L.bass=.22+.78*L.beat;L.mid=.3+.35*Math.sin(L.ph*3.14);L.high=.18+.3*(1-L.ph);L.lvl=.35+.3*L.beat;}   // solo clock, niente audio: pulsa comunque a tempo
     for(let i=0;i<512;i++){const w=.5+.5*Math.sin(i*.021+t*.9)*Math.sin(i*.007-t*.5);audioTex[i]=30+90*w;audioTex[512+i]=128+40*Math.sin(i*.07+t*3)*Math.sin(t*.5);audioTex[1024+i]=0;audioTex[1536+i]=40;}
     return;
   }
@@ -620,8 +636,8 @@ function analyse(dt,now){
   L.bass=sm(L.bass,norm('b',b,dt),dt,9);L.mid=sm(L.mid,norm('m',m,dt),dt,10);L.high=sm(L.high,norm('h',h,dt),dt,14);L.lvl=sm(L.lvl,lv*1.6,dt,7);
   BT.update();
   L.beat*=Math.exp(-dt*7);L.snare=(L.snare||0)*Math.exp(-dt*11);
-  L.bpm=BT.P?60/BT.P:0;
-  if(BT.locked()&&A.ctx){L.ph=clamp(1-(BT.tNext-A.ctx.currentTime)/BT.P);}else L.ph=L.last?clamp((now-L.last)/(60/(L.bpm||140))):1;
+  if(!MC.on())L.bpm=BT.P?60/BT.P:0;
+  if(MC.on());else if(BT.locked()&&A.ctx){L.ph=clamp(1-(BT.tNext-A.ctx.currentTime)/BT.P);}else L.ph=L.last?clamp((now-L.last)/(60/(L.bpm||140))):1;
 }
 function fireBeat(str,isDrop){
   const now=performance.now()/1000;
@@ -2011,7 +2027,7 @@ function frame(nowMs){
   analyse(rdt,now);
   if(ledHit){$('#led').className='led '+(ledHit===2?'drop':'hit');ledT=now;ledHit=0;}else if(ledT&&now-ledT>.08){$('#led').className='led';ledT=0;}
   if(!document.body.classList.contains('hid'))drawMeter();
-  T.fpsN++;if(now-T.fpsT>1){$('#fps').textContent=T.fpsN+' fps · '+Math.round((SIM?SIM.N:0)*GOV.frac/1000)+'K'+(GOV.frac<.99||GOV.rs<.99?' ↓':'');$('#bpm').textContent=L.bpm?(L.bpm).toFixed(L.bpm<100?1:0):'---';$('#bpmS').textContent='BPM · '+(A.kind==='none'?'—':BT.locked()?'LOCK':'SYNC…');$('#bpmS').style.color=BT.locked()?'var(--acc)':'';T.fpsN=0;T.fpsT=now;}
+  T.fpsN++;if(now-T.fpsT>1){$('#fps').textContent=T.fpsN+' fps · '+Math.round((SIM?SIM.N:0)*GOV.frac/1000)+'K'+(GOV.frac<.99||GOV.rs<.99?' ↓':'');$('#bpm').textContent=L.bpm?(L.bpm).toFixed(L.bpm<100?1:0):'---';$('#bpmS').textContent='BPM · '+(MC.on()?'CLOCK MIDI':A.kind==='none'?'—':BT.locked()?'LOCK':'SYNC…');$('#bpmS').style.color=BT.locked()?'var(--acc)':'';T.fpsN=0;T.fpsT=now;}
   if(!OK()||!SIM||!SIM.f.length||!R.w){kickFlag=0;return;}
   govern(T.raw);
   if(WAIT&&presetReady(WAIT.i)){const w=WAIT;WAIT=null;if(w.d===CTX)setScene(w.i,w.quiet,true);else loadDeck(w.d,w.i);if(w.cut)doCut(true);}
@@ -2268,6 +2284,7 @@ addEventListener('blur',()=>{CAM.keys.clear();Object.keys(HOLD).forEach(k=>FX[HO
 
 /* ================= MIDI LEARN ================= */
 const M={acc:null,learn:false,tgt:null,map:{},prev:{}};
+setTimeout(()=>{try{navigator.permissions.query({name:'midi'}).then(p=>{if(p.state==='granted'&&!M.acc)$('#bMidi').click();}).catch(()=>{});}catch(e){}},900);   // permesso gia' dato: si ricollega da solo
 try{M.map=JSON.parse(localStorage.getItem('vj1.midi')||'{}')}catch(e){}
 function setLearn(v){M.learn=v;document.body.classList.toggle('learn',v);$('#bMidi').textContent=v?'LEARN…':'MIDI ●';$('#bMidi').classList.toggle('on',v);setTgt(null);if(v)toast('MIDI LEARN: tocca un controllo, poi muovi/premi il controller');}
 function setTgt(id){M.tgt=id;$$('[data-ctrl]').forEach(e=>e.classList.toggle('tgt',e.dataset.ctrl===id));}
@@ -2276,13 +2293,14 @@ $('#bMidi').onclick=async()=>{
     if(!navigator.requestMIDIAccess){toast('Web MIDI non supportato: usa Chrome/Edge su desktop');return;}
     try{M.acc=await navigator.requestMIDIAccess();}catch(e){toast('Accesso MIDI negato ('+e.name+')');return;}
     const hook=()=>{for(const i of M.acc.inputs.values())i.onmidimessage=onMidi;};hook();M.acc.onstatechange=hook;
-    const n=[...M.acc.inputs.values()].length;toast('MIDI pronto · '+n+' ingressi · '+Object.keys(M.map).length+' mappature');$('#bMidi').textContent='MIDI ●';return;
+    const n=[...M.acc.inputs.values()].length;toast('MIDI pronto · '+n+' ingressi · manda il clock per agganciare il tempo · '+Object.keys(M.map).length+' mappature');$('#bMidi').textContent='MIDI ●';return;
   }
   setLearn(!M.learn);
 };
 document.addEventListener('pointerdown',e=>{if(!M.learn)return;const c=e.target.closest('[data-ctrl]');if(c){e.stopPropagation();e.preventDefault();setTgt(c.dataset.ctrl);}},true);
 document.addEventListener('click',e=>{if(M.learn&&e.target.closest('[data-ctrl]')){e.stopPropagation();e.preventDefault();}},true);
 function onMidi(e){
+  const s0=e.data[0];if(s0>=0xF8||s0===0xF2){const t=e.timeStamp>0&&performance.now()-e.timeStamp<200?e.timeStamp:performance.now();if(s0===0xF8)MC.tick(t);else if(s0===0xFA||(s0===0xF2&&!e.data[1]&&!e.data[2]))MC.go();return;}
   const [st,d1,d2=0]=e.data,ty=st&0xF0,ch=st&15;let kind,val,on;
   if(ty===0xB0){kind='c';val=d2/127;on=d2>=64;}
   else if(ty===0x90&&d2>0){kind='n';val=d2/127;on=true;}

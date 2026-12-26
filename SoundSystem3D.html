@@ -6,7 +6,7 @@
 <title>SOUND SYSTEM 3D — Configuratore Stack</title>
 <meta name="description" content="Configuratore 3D degli stack del sound system DIY DocLAB: muro automatico o setup personalizzato a trascinamento, pesi e stabilità, consumi e generatore, campo audio calcolato, canali ampli.">
 <meta name="doclab:category" content="pa">
-<meta name="doclab:version" content="3.2">
+<meta name="doclab:version" content="3.3">
 <meta name="theme-color" content="#f4f6f2">
 <style>
   :root{
@@ -76,6 +76,13 @@
   .btn.ghost{border-style:dashed; color:var(--accent-ink);}
   .btn.danger{color:var(--danger);}
   .btn:disabled{opacity:.4; cursor:default;}
+  .dcx-top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .dcx-top label,.dcx-i label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);min-width:0}
+  .dcx-top input,.dcx-top select,.dcx-i input{width:100%;min-height:40px;font:600 16px inherit;font-family:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:0 8px;margin:0;box-sizing:border-box}
+  .dcx-o{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:var(--panel2)}
+  .dcx-h{display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px}.dcx-h span{color:var(--muted)}
+  .dcx-v{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;font-variant-numeric:tabular-nums}.dcx-v b{display:block;font-size:15px}.dcx-v span{font-size:11px;color:var(--muted)}.dcx-v b.warn{color:#a34a00}
+  .dcx-i{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   .btn-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;}
   .btn-row .btn{flex:1;}
 
@@ -336,6 +343,7 @@
       <details class="panel" id="pnlField" open><summary>Campo audio sul pubblico</summary><div id="fieldStats"></div></details>
       <details class="panel" id="pnlSpl" open><summary>Pressione sonora per tier</summary><div id="splStats"></div></details>
       <details class="panel" id="pnlAmp" open><summary>Canali ampli e uscite DCX2496</summary><div id="ampStats"></div></details>
+      <details class="panel" id="pnlDcx" open><summary>Foglio DCX2496: cosa impostare</summary><div id="dcxSheet"></div></details>
       <p class="note-s">Scorciatoie: 1–5 disposizione · V 3D/pianta · M sposta · F campo audio · Q quote · C colori · E eco · R inquadra · A rotazione · [ ] ruota selezione · Canc rimuovi · ⌘/Ctrl+Z annulla · ⇧⌘/Ctrl+Z ripristina</p>
     </section>
   </aside>
@@ -2530,7 +2538,7 @@ document.addEventListener('keydown', e=>{
 /* ============================================================
    UI — stato, setup personalizzato, campo audio, pannelli
    ============================================================ */
-let mode='muro';
+let mode='ideale';   // prima apertura: la disposizione consigliata
 const MODES = ['muro','colonne','colonne_centro','ideale','libero'];
 let manualLayout = null;   // {stacks:[{id, x, z, rot, items:[nome tipo, … dal basso]}]}
 
@@ -2926,6 +2934,53 @@ function computeChannels(types){
 }
 
 
+/* ============================================================
+   FOGLIO DCX2496: i valori da impostare, uscita per uscita
+   guadagno = livelli pareggiati a parita' di ampli · limiter = tensione continua della cassa
+   ritardo = la cassa con il percorso piu' lungo resta a 0, le altre la aspettano
+   ============================================================ */
+const DCX_DEF = {INFRA:{hp:28,lp:50,path:0},BASSO:{hp:50,lp:90,path:150},KICK:{hp:90,lp:200,path:0},'TOP-LF':{hp:200,lp:'',path:0},'TOP-MH':{hp:'',lp:'',path:0},TWEETER:{hp:5000,lp:'',path:0},ALTRO:{hp:'',lp:'',path:0}};
+const DCX_NAME = {INFRA:'Infra',BASSO:'Basso / W-bin',KICK:'Kick','TOP-LF':'Teste, 15"','TOP-MH':'Teste, medi e alti',TWEETER:'Tweeter',ALTRO:'Altro'};
+let DCX = {gain:32, tilt:0, o:{}};
+try{ const q = JSON.parse(lsGet('dcxSheet')||'null'); if(q && typeof q==='object') DCX = {gain:clampNum(q.gain,20,46,32), tilt:clampNum(q.tilt,0,9,0), o:(q.o && typeof q.o==='object') ? q.o : {}}; }catch(e){}
+function dcxVal(k,f){ const o = DCX.o[k]; if(o && o[f]!==undefined) return o[f]; return (DCX_DEF[k]||DCX_DEF.ALTRO)[f]; }
+function computeDCX(types){
+  const G = {};
+  for(const t of types){ if(!(t.qty>0)) continue; for(const q of powerParts(t)){ const g = G[q.group] || (G[q.group] = {k:q.group, co:0, en:0, n:0, v:1e9}); const L = boxSens(t) + 10*Math.log10(8/Math.max(q.ohm,1)); g.n += t.qty; g.co += t.qty*Math.pow(10,L/20); g.en += t.qty*Math.pow(10,L/10); g.v = Math.min(g.v, Math.sqrt(q.w*q.ohm)); } }
+  const A = DCX_ORDER.filter(k=>G[k]).map(k=>G[k]);
+  for(const g of A){ const lf = g.k==='INFRA' || g.k==='BASSO' || g.k==='KICK' || g.k==='ALTRO'; g.L = lf ? 20*Math.log10(g.co) : 10*Math.log10(g.en); g.want = (g.k==='INFRA' || g.k==='BASSO') ? DCX.tilt : 0; }
+  const top = A.length ? Math.max(...A.map(g=>g.want-g.L)) : 0, far = A.length ? Math.max(...A.map(g=>+dcxVal(g.k,'path')||0)) : 0;
+  for(const g of A){ g.gain = Math.round((g.want-g.L-top)*2)/2; const th = 20*Math.log10(g.v/0.7746) - DCX.gain - 22; g.lim = Math.round(th*10)/10; g.delay = (far-(+dcxVal(g.k,'path')||0))/34.3; g.hp = dcxVal(g.k,'hp'); g.lp = dcxVal(g.k,'lp'); }
+  return A;
+}
+function dcxLim(g){ return g.lim>0 ? 'non serve' : g.lim<-24 ? 'fuori scala' : fmtN(g.lim,1)+' dB'; }
+function dcxText(){
+  const A = computeDCX(placedTypes()), pad=(s,n)=>String(s).padEnd(n);
+  return ['FOGLIO DCX2496 · Sound System 3D · '+new Date().toLocaleDateString('it-IT'), `Ampli: guadagno ${DCX.gain} dB. Filtri Linkwitz-Riley 24 dB/ott.${DCX.tilt?` Bassi +${DCX.tilt} dB.`:''}`, '', ...A.map((g,i)=>`OUT ${i+1}  ${pad(DCX_NAME[g.k]||g.k,20)} casse ${pad(g.n,3)} passa-alto ${pad(g.hp?g.hp+' Hz':'da scheda',10)} passa-basso ${pad(g.lp?g.lp+' Hz':(g.k==='TWEETER'?'aperto':'da scheda'),10)} guadagno ${pad(fmtN(g.gain,1)+' dB',9)} limiter ${pad(dcxLim(g),11)} (${Math.round(g.v)} V)  ritardo ${fmtN(g.delay,2)} ms`), '', 'Valori di partenza: controlla polarità e tensione con il tester, poi misura in campo.'].join('\n');
+}
+function renderDCX(types){
+  const el = document.getElementById('dcxSheet'); if(!el || (el.contains(document.activeElement) && document.activeElement.tagName==='INPUT')) return;
+  const A = computeDCX(types), n=(k,f,u,ph)=>`<label><span>${u}</span><input inputmode="numeric" data-dcx="${k}" data-f="${f}" value="${escapeHtml(String(dcxVal(k,f)))}" placeholder="${ph||''}"></label>`;
+  if(!A.length){ el.innerHTML = '<div class="empty-hint">Nessuna cassa nel setup.</div>'; return; }
+  const low = A.filter(g=>g.gain<-15).map(g=>DCX_NAME[g.k]), far = A.filter(g=>g.lim<-24).length, miss = A.filter(g=>g.k!=='TWEETER' && g.k!=='ALTRO' && ((g.k!=='TOP-MH' && !g.lp) || !g.hp)).length;
+  el.innerHTML = `<div class="dcx-top"><label><span>Guadagno ampli (dB)</span><input inputmode="numeric" data-dcx="*" data-f="gain" value="${DCX.gain}"></label><label><span>Infra e basso in più</span><select data-dcx="*" data-f="tilt">${[0,3,6,9].map(v=>`<option value="${v}" ${v===DCX.tilt?'selected':''}>${v?'+'+v+' dB':'piatto'}</option>`).join('')}</select></label></div>
+  ${A.map((g,i)=>`<div class="dcx-o"><div class="dcx-h"><b>OUT ${i+1} · ${DCX_NAME[g.k]||g.k}</b><span>${g.n} ${g.n===1?'cassa':'casse'}</span></div><div class="dcx-v"><div><b>${fmtN(g.gain,1)} dB</b><span>guadagno</span></div><div><b class="${g.lim<-24?'warn':''}">${dcxLim(g)}</b><span>limiter · ${Math.round(g.v)} V</span></div><div><b>${fmtN(g.delay,2)} ms</b><span>ritardo</span></div></div><div class="dcx-i">${n(g.k,'hp','passa-alto Hz','da scheda')}${n(g.k,'lp','passa-basso Hz',g.k==='TWEETER'?'aperto':'da scheda')}${n(g.k,'path','percorso cm','0')}</div></div>`).join('')}
+  ${miss?'<div class="note-s warn">⚠ L\'incrocio tra il 15" delle teste e il blocco medi e alti va letto sulla scheda della cassa: scrivilo nei due campi vuoti prima di dare segnale.</div>':''}
+  ${low.length?`<div class="note-s warn">⚠ ${low.join(', ')}: oltre i 15 dB di taglio del DCX. Abbassa anche il volume del suo ampli.</div>`:''}
+  ${far?'<div class="note-s warn">⚠ Limiter sotto i −24 dB del DCX: abbassa il guadagno degli ampli.</div>':''}
+  <div class="btn-row"><button class="btn primary" id="btnDcxCopy">Copia il foglio</button><button class="btn" id="btnDcxPrint">Stampa</button><button class="btn" id="btnDcxReset">Valori di partenza</button></div>
+  <div class="note-s">Filtri Linkwitz-Riley da 24 dB/ott. Guadagno: pareggia le vie a parità di ampli. Limiter: tensione continua della cassa, con uscita massima del DCX a +22 dBu; controllala con il tester sui morsetti. Percorso: strada del suono dentro la tromba oltre il fronte della cassa (150 cm per i W-bin è una stima, misurala). Sono valori di partenza, da rifinire con la misura in campo.</div>`;
+}
+document.addEventListener('change', e=>{ const t=e.target, k=t && t.dataset && t.dataset.dcx; if(!k) return; const f=t.dataset.f, v=t.value.replace(',','.').trim();
+  if(k==='*') DCX[f] = f==='gain' ? clampNum(v,20,46,32) : clampNum(v,0,9,0);
+  else { const o = DCX.o[k] || (DCX.o[k]={}); o[f] = v==='' ? '' : clampNum(v,0,f==='path'?600:20000,0); }
+  lsSet('dcxSheet', JSON.stringify(DCX)); t.blur(); renderDCX(placedTypes()); });
+document.addEventListener('click', e=>{ const id = e.target && e.target.id;
+  if(id==='btnDcxReset'){ DCX={gain:32,tilt:0,o:{}}; lsSet('dcxSheet', JSON.stringify(DCX)); renderDCX(placedTypes()); toast('Foglio DCX ai valori di partenza'); }
+  else if(id==='btnDcxCopy'){ const tx=dcxText(), old=()=>{ const a=document.createElement('textarea'); a.value=tx; a.style.cssText='position:fixed;opacity:0'; document.body.appendChild(a); a.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} a.remove(); toast(ok?'Foglio DCX copiato':'Copia non riuscita: usa Stampa'); };
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(tx).then(()=>toast('Foglio DCX copiato'), old); else old(); }
+  else if(id==='btnDcxPrint'){ const A=computeDCX(placedTypes()), f=document.createElement('iframe'); f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(f); const d=f.contentDocument; d.open(); d.write(`<!doctype html><meta charset="utf-8"><title>Foglio DCX2496</title><style>@page{size:A4 landscape;margin:14mm}body{font:13px/1.5 system-ui,sans-serif;color:#111}h1{font-size:20px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin:14px 0}th,td{border:1px solid #999;padding:8px;text-align:left}th{font-size:11px}td:first-child{font-weight:700}</style><h1>Foglio DCX2496</h1><div>${new Date().toLocaleDateString('it-IT')} · ampli ${DCX.gain} dB · filtri Linkwitz-Riley 24 dB/ott${DCX.tilt?` · bassi +${DCX.tilt} dB`:''}</div><table><tr><th>Uscita</th><th>Casse</th><th>Passa-alto</th><th>Passa-basso</th><th>Guadagno</th><th>Limiter</th><th>Tensione</th><th>Ritardo</th><th>Note</th></tr>${A.map((g,i)=>`<tr><td>OUT ${i+1} · ${escapeHtml(DCX_NAME[g.k]||g.k)}</td><td>${g.n}</td><td>${g.hp?g.hp+' Hz':'da scheda'}</td><td>${g.lp?g.lp+' Hz':g.k==='TWEETER'?'aperto':'da scheda'}</td><td>${fmtN(g.gain,1)} dB</td><td>${dcxLim(g)}</td><td>${Math.round(g.v)} V</td><td>${fmtN(g.delay,2)} ms</td><td style="width:18%"></td></tr>`).join('')}</table><div>Valori di partenza: controlla polarità e tensione con il tester, poi misura in campo.</div>`); d.close(); setTimeout(()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(_){} setTimeout(()=>f.remove(),60000); },250); } });
+
 function updateAnalysis(){
   const types = placedTypes();
   const P = computePower(types,false), Pw = computePower(types,true);
@@ -3006,6 +3061,7 @@ function updateAnalysis(){
   ${notes.map(n=>`<div class="note-s warn">⚠ ${escapeHtml(n)}</div>`).join('')}
   <div class="note-s">Stima teorica in campo libero: sensibilità 1W/1m + 10·log(W) − 3 dB di compressione; bassi sommati in modo coerente (come se fossero vicini), top in energia; −6 dB per raddoppio di distanza. Tolleranza ±3–6 dB.</div>`;
 
+  renderDCX(types);
   // canali / DCX
   const lowLoad = chn.used.some(k=>chn.groups[k].rows.some(r=>r.load<4));
   document.getElementById('ampStats').innerHTML = chn.used.length ? `<table class="tbl">

@@ -8,7 +8,7 @@ La libreria è `index.html`. Ogni modifica a questo repo va online da sola.
 
 ## Aggiungere un'app
 
-Carica il file `.html` nella cartella principale del repo: la libreria lo trova da sola. Se il nome corrisponde a una scheda già pronta (AcidBox, KF-9, 303Doc, Electribe 3s, Nekron, TeknoRack, ACID LAB, SQ-2, MINDWARP, E2S VOICE LAB, MasterCheck, Mappa Musica, MixStage, Sound System 3D, Cabinet Designer), quella scheda si attiva. Altrimenti ne nasce una nuova, che legge questi dati dall'`<head>` del file:
+Carica il file `.html` nella cartella principale del repo: la libreria lo trova da sola. Se il nome corrisponde a una scheda già pronta (AcidBox, KF-9, 303Doc, Electribe 3s, Nekron, TeknoRack, ACID LAB, SQ-2, MINDWARP, E2S VOICE LAB, MixMaster, Mappa Musica, Sound System 3D, Cabinet Designer), quella scheda si attiva. Altrimenti ne nasce una nuova, che legge questi dati dall'`<head>` del file:
 
 ```html
 <title>Nome dell'app</title>
@@ -24,3 +24,5 @@ Per mostrare una schermata, carica un'immagine `.png`, `.jpg` o `.webp` con lo s
 ## Aggiornare un'app
 
 Ricarica il file con lo stesso nome: il sito mostra la versione nuova da solo.
+
+Se un’app cambia nome o ne sostituisce un’altra, aggiungi una riga in `_redirects` così i vecchi link continuano a funzionare. MixMaster, per esempio, prende il posto di MasterCheck e MixStage.

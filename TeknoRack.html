@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TEKNO RACK — host</title>
-<meta name="description" content="Host che carica gli strumenti DocLAB in un mixer, li tiene a tempo e registra in MP3.">
+<meta name="description" content="Host che carica gli strumenti DocLAB dal sito e da GitHub, li fa partire insieme e a tempo, e registra il mix e le tracce separate.">
+<meta name="doclab:version" content="2.5">
 <meta name="doclab:category" content="strumenti">
 <style>
 :root{
@@ -104,6 +105,8 @@ button,input,select{font-family:inherit;color:inherit}
   box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 2px 5px rgba(0,0,0,.45);
 }
 .unit.sel{border-color:var(--acid);border-top-color:var(--acid);box-shadow:0 0 0 1px rgba(57,255,106,.35),0 2px 8px rgba(0,0,0,.6)}
+.unit{flex:0 0 auto}
+.fileWrap.btn{display:inline-flex;align-items:center}
 .unit .ear{display:flex;align-items:center;gap:7px;padding:6px 7px;border-bottom:1px solid var(--line-soft)}
 .unit .nm{
   flex:1;min-width:0;background:none;border:0;padding:2px 3px;border-radius:2px;
@@ -242,6 +245,21 @@ select.mini{background:#0a0c0e;border:1px solid var(--line);border-radius:3px;pa
 #pickFoot{padding:10px 12px;border-top:1px solid var(--line-soft);display:flex;gap:7px;align-items:center}
 #pickPath{flex:1;min-width:0;background:#0a0c0e;border:1px solid var(--line);border-radius:3px;
   padding:9px 9px;font-family:var(--mono);font-size:11px}
+.pickItem span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pickItem small{font-size:11px;line-height:1.45;color:#8f959e;font-weight:400}
+.pickItem i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--acid);white-space:nowrap}
+.pickItem.in{border-color:#1c7a3a}.pickItem.in i{color:#8f959e}
+.pickItem:disabled{opacity:.55;cursor:progress}
+.libBox{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:7px;width:100%;max-width:660px}
+#units .libBox{grid-template-columns:1fr}
+.libBox .btn{grid-column:1/-1;padding:12px;font-size:11px}
+#pickList .btn{padding:12px;font-size:11px}
+.btn:disabled{opacity:.4;cursor:default}
+#bFx{display:none}
+#bindCluster.auto .bnd{display:none}
+#learnBar{display:none;align-items:center;gap:10px;padding:10px 12px;background:var(--acid);color:#0d0e10;font-size:13px;font-weight:600;line-height:1.35}
+#learnBar span{flex:1}
+#app.fx #bus{display:flex}
 .hint{padding:14px 12px;font-size:11.5px;line-height:1.6;color:#6d737c}
 .offscreen{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
   clip:rect(0 0 0 0);white-space:nowrap;border:0;opacity:0}
@@ -254,6 +272,7 @@ select.mini{background:#0a0c0e;border:1px solid var(--line);border-radius:3px;pa
 #bindCluster.hide{display:none}
 #bBack,#bPrev,#bNext{display:none}
 @media (min-width:861px){
+  #units .libBox{display:none}
   #app.zoom #rack{visibility:hidden;pointer-events:none}
   #app.zoom #bBack{display:inline-block}
 }
@@ -264,6 +283,17 @@ select.mini{background:#0a0c0e;border:1px solid var(--line);border-radius:3px;pa
   #stage{position:absolute;inset:0;left:-9999px;width:100%;height:100%}
   #app.zoom #stage{left:0;z-index:5}
   #app.zoom #bus{display:none}
+  /* sul telefono Master FX, delay, sessioni e bundle erano irraggiungibili: ora stanno sotto FX */
+  #bFx{display:inline-block}
+  #app.fx:not(.zoom) #main{overflow-y:auto}
+  #app.fx:not(.zoom) #rack{flex:0 0 auto}
+  #app.fx:not(.zoom) #units{display:none}
+  #app.fx:not(.zoom) #stage{position:static;width:100%;height:auto;flex:0 0 auto}
+  #app.fx:not(.zoom) #stageBar{display:none}
+  #app.fx:not(.zoom) #frames{position:absolute;left:-9999px;top:0;width:100vw;height:100vh}
+  .unit .val,.unit .body .silk,.silk{font-size:10.5px}
+  .btn,.btn.sm{font-size:10.5px;min-height:38px}
+  select.mini{font-size:16px;min-height:38px}
   #bBack,#bPrev,#bNext{display:inline-block}
   #bridge{gap:9px;padding:7px 9px}
   #brand{padding-right:9px}
@@ -283,6 +313,37 @@ select.mini{background:#0a0c0e;border:1px solid var(--line);border-radius:3px;pa
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<script>
+window.__dlKnob=".knob";window.__dlVal=function(e){var r=e.closest(".knobRow");return r?r.querySelector(".knobVal").textContent:""};window.__dlDbl=1;
+/* ==================== DocLAB Dito 1 ====================
+   Su telefono: ogni manopola si gira trascinando in qualsiasi direzione (su o a destra sale, giu o a sinistra scende),
+   il valore appare sopra il dito, e il disegno dello schermo si ferma a 30 fotogrammi per lasciare fiato al suono. */
+(function(){
+  "use strict";
+  var touch=/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))||(window.matchMedia&&matchMedia("(pointer:coarse)").matches);
+  if(touch){
+    var raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),Q=new Map(),id=1,run=0,last=-99;
+    var pump=function(t){if(t-last<26){run=raf(pump);return}last=t;run=0;var q=Q;Q=new Map();q.forEach(function(f){try{f(t)}catch(e){setTimeout(function(){throw e})}});if(Q.size&&!run)run=raf(pump)};
+    var st=document.createElement('style');st.textContent='@media(pointer:coarse){*{transition-duration:0s!important}}';document.head.appendChild(st);      // le dissolvenze costringono a ridipingere di continuo
+    window.requestAnimationFrame=function(f){Q.set(id,f);if(!run)run=raf(pump);return id++};window.cancelAnimationFrame=function(i){Q.delete(i)};
+  }
+  var SEL=window.__dlKnob||'[role=slider]:not(input)',P={},G=1.15,tip=null,hide=0;
+  function show(k,x,y){
+    if(!tip){tip=document.createElement('div');tip.setAttribute('aria-hidden','true');tip.style.cssText='position:fixed;z-index:99999;pointer-events:none;transform:translate(-50%,-100%);background:#0b0c0e;color:#fff;border:1px solid #5a5f68;border-radius:8px;padding:7px 11px;font:700 17px/1.15 ui-monospace,Menlo,Consolas,monospace;text-align:center;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.5);display:none';document.body.appendChild(tip)}
+    var v=window.__dlVal?window.__dlVal(k.el):k.el.getAttribute('aria-valuetext')||k.el.getAttribute('aria-valuenow')||'';if(!v){tip.style.display='none';return}
+    var n=k.el.getAttribute('aria-label')||'';tip.textContent=v;if(n){var s=document.createElement('div');s.style.cssText='font-size:11px;font-weight:600;opacity:.75;margin-bottom:3px';s.textContent=n;tip.insertBefore(s,tip.firstChild)}
+    tip.style.display='block';tip.style.left=Math.max(56,Math.min(innerWidth-56,k.cx))+'px';tip.style.top=Math.max(58,k.top-10)+'px';clearTimeout(hide)}
+  addEventListener('pointerdown',function(e){if(!e.isTrusted||e.pointerType==='mouse'||!e.target.closest)return;var el=e.target.closest(SEL);if(!el)return;
+    var r=el.getBoundingClientRect();P[e.pointerId]={el:el,x:e.clientX,y:e.clientY,cx:r.left+r.width/2,top:r.top,mv:0}},true);
+  addEventListener('pointermove',function(e){var k=P[e.pointerId];if(!k||!e.isTrusted)return;e.stopImmediatePropagation();
+    var dx=e.clientX-k.x,dy=k.y-e.clientY;if(!k.mv&&Math.abs(dx)+Math.abs(dy)<4)return;k.mv=1;
+    k.el.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,cancelable:true,composed:true,pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:e.isPrimary,buttons:1,shiftKey:e.shiftKey,clientX:k.x,clientY:k.y-(dx+dy)*G}));
+    show(k)},true);
+  function end(e){var k=P[e.pointerId];if(!k||!e.isTrusted)return;delete P[e.pointerId];if(tip){clearTimeout(hide);hide=setTimeout(function(){tip.style.display='none'},450)}
+    if(!k.mv&&window.__dlDbl){var n=performance.now();if(k.el.__t&&n-k.el.__t<340){k.el.__t=0;k.el.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))}else k.el.__t=n}}
+  addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);
+})();
+</script>
 </head>
 <body>
 <div id="app">
@@ -304,10 +365,15 @@ select.mini{background:#0a0c0e;border:1px solid var(--line);border-radius:3px;pa
       <span class="val num" id="bpmV">150</span>
       <button class="btn sm" id="bTap">Tap</button>
     </div>
+    <div class="pot">
+      <label class="silk" for="key">Key</label>
+      <select class="mini" id="key" title="Tonica comune a tutte le macchine in Sync"><option value="-1">Libera</option><option value="0">C</option><option value="1">C♯</option><option value="2">D</option><option value="3">D♯</option><option value="4">E</option><option value="5">F</option><option value="6">F♯</option><option value="7">G</option><option value="8">G♯</option><option value="9">A</option><option value="10">A♯</option><option value="11">B</option></select>
+    </div>
 
     <div class="sep" style="width:1px;height:20px;background:var(--line-soft)"></div>
 
     <button class="btn" id="bRec">● Rec</button>
+    <button class="btn" id="bMulti" title="Registra anche una traccia WAV per ogni macchina">Tracce</button>
     <div class="readout rec"><span class="v num" id="recT">00:00</span><span class="u">rec</span></div>
 
     <div class="ladder" id="masterLad"></div>
@@ -316,6 +382,7 @@ select.mini{background:#0a0c0e;border:1px solid var(--line);border-radius:3px;pa
       <span class="silk">Master</span>
       <input type="range" id="mVol" min="0" max="1.4" step="0.01" value="0.9" class="amb" style="width:88px">
       <span class="val num" id="mVolV">0.90</span>
+      <button class="btn sm" id="bSpk">Speaker tel.</button>
     </div>
     <div class="screw" style="margin-left:auto"></div>
   </div>
@@ -325,8 +392,9 @@ select.mini{background:#0a0c0e;border:1px solid var(--line);border-radius:3px;pa
     <aside id="rack">
       <div id="rackHead">
         <span class="silk" style="flex:1">Rack — <span id="unitCount">0</span> unità</span>
-        <button class="btn sm lit grn" id="bBundle" title="Esporta un unico HTML con gli strumenti dentro">★ Bundle</button>
-        <button class="btn sm" id="bScan">Sfoglia</button>
+        <button class="btn sm" id="bFx">FX</button>
+        <button class="btn sm" id="bBundle" title="Esporta un unico HTML con gli strumenti dentro">★ Bundle</button>
+        <button class="btn sm" id="bScan">Libreria</button>
         <span class="btn sm fileWrap" id="bLoad">+ File<input type="file" id="fileIn" multiple></span>
       </div>
       <div id="units"></div>
@@ -340,21 +408,25 @@ select.mini{background:#0a0c0e;border:1px solid var(--line);border-radius:3px;pa
         <button class="btn sm" id="bNext" title="Unità successiva">▶</button>
         <button class="btn sm" id="bTools" title="Bind e opzioni">⚙</button>
         <div id="bindCluster">
-          <span class="silk">Bind</span>
-          <button class="btn sm" id="bLearnPlay">Play</button>
-          <button class="btn sm" id="bLearnStop">Stop</button>
-          <button class="btn sm" id="bLearnBpm">BPM</button>
+          <button class="btn sm" id="bManual" title="Il rack comanda già questa macchina. Tocca per assegnare i tasti a mano" style="display:none">Comandi automatici</button>
+          <button class="btn sm lit" id="bUpdate" title="Carica l'ultima versione pubblicata, tenendo mixer e pattern" style="display:none">Aggiorna</button>
+          <span class="silk bnd">Bind</span>
+          <button class="btn sm bnd" id="bLearnPlay">Play</button>
+          <button class="btn sm bnd" id="bLearnStop">Stop</button>
+          <button class="btn sm bnd" id="bLearnBpm">BPM / Tap</button>
           <button class="btn sm lit grn" id="bTestPlay">▶ Test</button>
-          <button class="btn sm" id="bLearnClear">Reset</button>
+          <button class="btn sm bnd" id="bLearnClear">Reset</button>
           <button class="btn sm" id="bSync">Sync ON</button>
           <button class="btn sm" id="bReload">Reload</button>
         </div>
       </div>
+      <div id="learnBar"><span id="learnTxt"></span><button class="btn sm" id="learnX">Annulla</button></div>
       <div id="frames">
         <div id="empty">
-          <h2>Carica i tuoi strumenti</h2>
-          <p><b>+ File</b> per pescarli dal telefono/computer, <b>Sfoglia</b> se giri via server, oppure trascina qui i <b>.html</b>. Ogni file diventa un canale del mixer.</p>
-          <p style="color:#8f959e"><b>★ Bundle</b> (in alto) crea un unico <b>TeknoRack-LIVE.html</b> con dentro tutti gli strumenti: quello lo apri con doppio clic e trovi tutto già montato, offline, senza server né installazioni. Fallo una volta e usi sempre quello.</p>
+          <h2>Scegli le macchine</h2>
+          <p>Arrivano dal sito DocLAB e dal repo GitHub. Ognuna diventa un canale del mixer; <b>Play all</b> le fa partire insieme.</p>
+          <div class="libBox" data-lib="mini"></div>
+          <p>Hai un .html tuo? <b>+ File</b>, oppure trascinalo qui.</p>
         </div>
       </div>
       <div id="bus">
@@ -385,8 +457,7 @@ select.mini{background:#0a0c0e;border:1px solid var(--line);border-radius:3px;pa
         <div class="sep" style="width:1px;height:18px;background:var(--line-soft)"></div>
         <button class="btn sm lit grn" id="bBundle2">★ Crea bundle standalone</button>
         <button class="btn sm" id="bSave">Salva sessione</button>
-        <button class="btn sm" id="bOpen">Apri sessione</button>
-        <input type="file" id="sessIn" accept=".json" hidden>
+        <span class="btn sm fileWrap" id="bOpen">Apri sessione<input type="file" id="sessIn" accept=".json"></span>
         </div>
       </div>
     </section>
@@ -395,13 +466,13 @@ select.mini{background:#0a0c0e;border:1px solid var(--line);border-radius:3px;pa
 
 <div id="picker"><div id="pickBox">
   <div id="pickHead">
-    <span class="silk" style="flex:1">Strumenti nella cartella</span>
+    <span class="silk" style="flex:1">Libreria DocLAB — sito e GitHub</span>
     <button class="btn sm" id="pickRescan">Aggiorna</button>
     <button class="btn sm" id="pickClose">Chiudi</button>
   </div>
-  <div id="pickList"></div>
+  <div id="pickList" data-lib="full"></div>
   <div id="pickFoot">
-    <input id="pickPath" placeholder="nome-file.html oppure URL" spellcheck="false" autocapitalize="off" autocorrect="off">
+    <input id="pickPath" placeholder="altro file del repo, o indirizzo web" spellcheck="false" autocapitalize="off" autocorrect="off">
     <button class="btn sm" id="pickGo">Carica</button>
   </div>
 </div></div>
@@ -739,8 +810,10 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
 /* ------------------------------------------------------------------ */
 /* 1. SHIM iniettato in ogni strumento                                 */
 /* ------------------------------------------------------------------ */
-function DAW_SHIM(ID){
+function DAW_SHIM(ID, KEY){
   try{
+    /* griglia condivisa: porta t sul multiplo di s piu' vicino, contato da t0 */
+    window.__snap = function(t, t0, s){ var n = t0 + Math.round((t - t0) / s) * s; return Math.abs(n - t) > 0.0002 ? n : t; };
     var H = window.parent.__DAW__;
     if(!H){ console.error("[rack] host non raggiungibile"); return; }
     var ctx  = H.ctx;
@@ -795,11 +868,11 @@ function DAW_SHIM(ID){
     });
 
     /* --- localStorage isolato per strumento --- */
-    var NS = "rack::" + ID + "::";
+    var NS = "rack::" + KEY + "::", OLD = "rack::" + ID + "::"; // OLD: salvataggi della 1.0, legati alla posizione
     var back = null; try{ back = window.parent.localStorage; }catch(e){}
     var mem = {};
     var LS = {
-      getItem:function(k){ try{ return back ? back.getItem(NS+k) : (k in mem ? mem[k] : null); }catch(e){ return null; } },
+      getItem:function(k){ try{ return back ? (back.getItem(NS+k) !== null ? back.getItem(NS+k) : back.getItem(OLD+k)) : (k in mem ? mem[k] : null); }catch(e){ return null; } },
       setItem:function(k,v){ try{ if(back) back.setItem(NS+k, String(v)); else mem[k] = String(v); }catch(e){} },
       removeItem:function(k){ try{ if(back) back.removeItem(NS+k); else delete mem[k]; }catch(e){} },
       clear:function(){ try{ if(back){ Object.keys(back).forEach(function(k){ if(k.indexOf(NS)===0) back.removeItem(k); }); } else mem = {}; }catch(e){} },
@@ -820,51 +893,189 @@ function DAW_SHIM(ID){
       on:function(ev, cb){ window.addEventListener("daw:"+ev, function(e){ cb(e.detail); }); }
     };
 
-    /* --- LEARN: cattura il punto esatto cliccato (funziona anche su canvas/knob disegnati) --- */
+    /* --- LEARN: si memorizza IL TASTO, non il punto dello schermo -------------------------
+       Su telefono la macchina si scorre: il dito che scorre non deve assegnare niente, e il
+       tasto va ritrovato ovunque sia. Vale il tocco secco (giu' e su senza spostarsi). */
+    var CLICKABLE = "button,[role=button],[role=switch],a,label,input,select,summary";
     function selectorOf(el){
       var parts = [], guard = 0;
-      while(el && el.nodeType === 1 && el !== document.documentElement && guard++ < 14){
-        if(el.id && /^[A-Za-z][\w-]*$/.test(el.id)){ parts.unshift("#" + el.id); break; }
+      while(el && el.nodeType === 1 && el !== document.documentElement && guard++ < 40){
+        if(el.id && /^[A-Za-z][\w-]*$/.test(el.id) && document.querySelectorAll("#" + el.id).length === 1){ parts.unshift("#" + el.id); break; }
         var i = 1, s = el;
         while((s = s.previousElementSibling)) if(s.tagName === el.tagName) i++;
-        parts.unshift(el.tagName.toLowerCase() + ":nth-of-type(" + i + ")");
+        parts.unshift(el.localName + ":nth-of-type(" + i + ")");
         el = el.parentElement;
       }
       return parts.join(">");
     }
-    ["pointerdown","mousedown","mouseup","click","touchstart"].forEach(function(t){
-      document.addEventListener(t, function(e){
-        if(!H.learn || H.learn.id !== ID) return;
-        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-        if(t === "pointerdown" || (t === "mousedown" && !window.PointerEvent)){
-          var tgt = e.target;
-          var tag = (tgt.tagName || "").toLowerCase(), type = tgt.type || "";
-          if(H.learn.what === "bpm"){
-            // il tempo va scritto in un campo reale: qui serve ancora il selettore CSS
-            H.onLearn(ID, selectorOf(tgt), tag, type);
-          } else {
-            // play/stop: registriamo il PUNTO cliccato, non l'elemento — funziona
-            // identico su un <button> vero o su un knob/regione disegnata a canvas
-            var src = (e.touches && e.touches[0]) ? e.touches[0] : e;
-            var nx = Math.max(0, Math.min(1, src.clientX / window.innerWidth));
-            var ny = Math.max(0, Math.min(1, src.clientY / window.innerHeight));
-            H.onLearn(ID, {nx:nx, ny:ny}, tag, type);
-          }
+    function labelOf(el){ return String(el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40); }
+    function describe(el, x, y){
+      var r = el.getBoundingClientRect();
+      return {sel:selectorOf(el), tag:el.localName, tx:labelOf(el),
+        fx:x !== undefined && r.width ? (x - r.left) / r.width : 0.5, fy:y !== undefined && r.height ? (y - r.top) / r.height : 0.5};
+    }
+    /* nome del tasto senza simboli: "◉ Tap" -> "tap", "▶ PLAY" -> "play" */
+    function nameOf(el){ return labelOf(el).toLowerCase().replace(/[^a-z0-9\/ ]+/g, " ").replace(/\s+/g, " ").trim(); }
+    function isTap(el){ var c = el && el.closest && el.closest(CLICKABLE); return !!c && /^tap( ?tempo| ?bpm)?$/.test(nameOf(c)); }
+    function saysBpm(el){
+      for(var i = 0; el && el.nodeType === 1 && i < 5; i++, el = el.parentElement){
+        if(/bpm|tempo/i.test((el.id || "") + " " + (el.getAttribute("name") || "") + " " + (el.getAttribute("aria-label") || ""))) return true;
+        var x = String(el.textContent || "").trim(); if(x.length < 28 && /bpm|tempo/i.test(x)) return true;
+      }
+      return false;
+    }
+    /* comando di tempo: TAP, campo, manopola o +/- del BPM. I preset che citano un BPM nel nome non contano */
+    function isTempo(el){
+      if(!el || el.nodeType !== 1) return false; if(isTap(el)) return true;
+      var c = el.closest("button,a,[role=button]"); if(c && !/^[-+−–▲▼◀▶<>]$/.test(labelOf(c))) return false;
+      return saysBpm(el);
+    }
+    var drag = false;
+    ["pointerdown","pointermove","pointerup","input","change","keydown","wheel"].forEach(function(t){
+      window.addEventListener(t, function(e){
+        if(!e.isTrusted || learning() || Date.now() < muteUntil) return;
+        if(t === "pointerdown"){
+          drag = isTempo(e.target);
+          var k = H.tapBind(ID);
+          if(isTap(e.target) || (k && findBind(k) && findBind(k).contains(e.target))){ drag = false; H.tapIn(ID, e.timeStamp); return; }
         }
-      }, true);
+        if(t === "pointermove" ? drag && e.buttons : t === "pointerup" ? drag : isTempo(e.target) && !isTap(e.target)) H.tempoTouched(ID);
+        if(t === "pointerup") drag = false;
+        if(t === "input" || t === "change"){ var s = H.fieldBind(ID); try{ if(s && e.target.matches(s)) H.fieldIn(ID, parseFloat(e.target.value)); }catch(x){} }
+      }, {capture:true, passive:true});
     });
+    /* tasti riconosciuti dal nome, per le macchine che il rack non conosce */
+    window.__rackGuess = function(){
+      var all = Array.prototype.filter.call(document.querySelectorAll("button,[role=button],a,input[type=button]"), function(e){ return e.getClientRects().length; });
+      function named(re, sym){ return all.filter(function(e){ return re.test(nameOf(e)) || (sym && sym.test(labelOf(e))); })[0]; }
+      var g = {}, x;
+      if((x = named(/^(play|start|run|avvia|suona)( ?\/ ?(stop|pause|pausa))?$/, /^[▶►⏵]$/))) g.play = describe(x);
+      if((x = named(/^(stop|ferma)$/, /^[■⏹]$/))) g.stop = describe(x);
+      x = Array.prototype.filter.call(document.querySelectorAll("input"), function(e){ return /^(number|range|text|tel)$/.test(e.type) && e.getClientRects().length && saysBpm(e); })[0];
+      if(x) g.bpm = selectorOf(x);
+      else if((x = named(/^tap( ?tempo| ?bpm)?$/))){ g.bpm = describe(x); g.bpm.tap = true; }
+      return g;
+    };
+    function learning(){ return H.learn && H.learn.id === ID; }
+    var press = null, muteUntil = 0;
+    ["pointerdown","pointermove","pointerup","pointercancel","mousedown","mouseup","click","dblclick","touchstart","touchmove","touchend"].forEach(function(t){
+      window.addEventListener(t, function(e){
+        if(!e.isTrusted) return;
+        if(!learning()){
+          if(Date.now() < muteUntil){ if(e.cancelable && t !== "touchstart" && t !== "touchmove") e.preventDefault(); e.stopImmediatePropagation(); }
+          return;
+        }
+        /* mentre si assegna la macchina non deve reagire, ma lo scorrimento resta libero */
+        e.stopImmediatePropagation();
+        if((t === "mousedown" || t === "click") && e.cancelable) e.preventDefault();
+        if(t === "pointerdown"){ press = {x:e.clientX, y:e.clientY, el:e.target, t:Date.now()}; return; }
+        if(t === "pointercancel"){ press = null; return; }
+        if(t === "pointermove"){ if(press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 12) press = null; return; }
+        if(t !== "pointerup" || !press) return;
+        var p = press; press = null;
+        if(Date.now() - p.t > 1200) return;
+        var el = p.el, tag = el.localName, r;
+        if(H.learn.what === "bpm"){
+          // il tempo va scritto in un campo reale
+          var f = /^(input|select|textarea)$/.test(tag) ? el : el.closest("label") && el.closest("label").querySelector("input,select");
+          muteUntil = Date.now() + 600;
+          if(f){
+            setTimeout(function(){ try{ f.blur(); }catch(x){} }, 0);
+            H.onLearn(ID, selectorOf(f), f.localName, f.type || "");
+            return;
+          }
+          /* niente campo: e' il tasto TAP, il rack ci battera' sopra il tempo */
+          el = el.closest(CLICKABLE) || el; r = el.getBoundingClientRect();
+          var b = describe(el, p.x, p.y); b.tap = true;
+          H.onLearn(ID, b, el.localName, labelOf(el));
+          return;
+        }
+        el = el.closest(CLICKABLE) || el; r = el.getBoundingClientRect();
+        muteUntil = Date.now() + 600;
+        H.onLearn(ID, describe(el, p.x, p.y), el.localName, labelOf(el));
+      }, {capture:true, passive:false});
+    });
+    /* i pad che "catturano" il dito non devono andare in errore con un tocco simulato */
+    ["setPointerCapture","releasePointerCapture"].forEach(function(k){
+      var o = Element.prototype[k]; if(o) Element.prototype[k] = function(id){ try{ return o.call(this, id); }catch(e){} };
+    });
+    function findBind(b){
+      var el = null; try{ el = document.querySelector(b.sel); }catch(e){}
+      if(el && el.localName === b.tag && (b.sel.charAt(0) === "#" && b.sel.indexOf(">") < 0 || !b.tx || labelOf(el) === b.tx)) return el;
+      /* pagina ridisegnata: si cerca lo stesso tasto dalla scritta, se e' unico */
+      if(b.tx){
+        var same = Array.prototype.filter.call(document.querySelectorAll(b.tag), function(x){ return labelOf(x) === b.tx; });
+        if(same.length === 1) return same[0];
+      }
+      return el && el.localName === b.tag ? el : null;
+    }
+    /* un tocco vero: dito, poi mouse e click solo se la macchina non li ha bloccati */
+    function tapAt(el, x, y, stampAt){
+      var touch = "ontouchstart" in window && typeof Touch === "function" && typeof TouchEvent === "function", held = false;
+      var o = {bubbles:true, cancelable:true, composed:true, view:window, clientX:x, clientY:y, button:0, pointerId:1, isPrimary:true, pointerType:touch ? "touch" : "mouse"};
+      function ev(C, n, buttons){ o.buttons = buttons; try{ var q = new C(n, o); if(stampAt !== undefined) Object.defineProperty(q, "timeStamp", {value:stampAt}); return el.dispatchEvent(q); }catch(e){ return true; } }
+      function finger(n, on){
+        try{ var f = new Touch({identifier:1, target:el, clientX:x, clientY:y, pageX:x + window.scrollX, pageY:y + window.scrollY});
+          var q = new TouchEvent(n, {bubbles:true, cancelable:true, composed:true, touches:on ? [f] : [], targetTouches:on ? [f] : [], changedTouches:[f]});
+          if(stampAt !== undefined) Object.defineProperty(q, "timeStamp", {value:stampAt});
+          if(!el.dispatchEvent(q)) held = true;
+        }catch(e){}
+      }
+      if(window.PointerEvent) ev(PointerEvent, "pointerdown", 1);
+      if(touch) finger("touchstart", true);
+      if(!held) ev(MouseEvent, "mousedown", 1);
+      if(window.PointerEvent) ev(PointerEvent, "pointerup", 0);
+      if(touch) finger("touchend", false);
+      if(!held){ ev(MouseEvent, "mouseup", 0); ev(MouseEvent, "click", 0); }
+    }
+    /* batte il TAP della macchina al tempo voluto. I colpi partono ravvicinati ma, solo mentre il
+       tasto li riceve, l'orologio che la macchina legge avanza dell'intervallo esatto: nessuna
+       attesa e nessuna imprecisione dei timer */
+    var warp = 0, warping = false, clocked = false, pNow = performance.now.bind(performance), audio0 = 0;
+    function hookClock(){
+      if(clocked) return; clocked = true; audio0 = ctx.currentTime - pNow() / 1000;
+      performance.now = function(){ return pNow() + (warping ? warp : 0); };
+      var D = window.Date, dNow = D.now.bind(D);
+      window.Date = new Proxy(D, {
+        get:function(o, k){ return k === "now" ? function(){ return Math.round(dNow() + (warping ? warp : 0)); } : o[k]; },
+        construct:function(o, a, n){ return Reflect.construct(o, a.length || !warping ? a : [dNow() + warp], o); }
+      });
+      Object.defineProperty(sub, "currentTime", {configurable:true, get:function(){ return warping ? audio0 + (pNow() + warp) / 1000 : ctx.currentTime; }});
+      /* anche i tocchi veri sul TAP leggono lo stesso orologio, cosi' i conti della macchina tornano */
+      ["pointerdown","pointerup","mousedown","mouseup","touchstart","touchend","click"].forEach(function(t){
+        window.addEventListener(t, function(e){
+          var k = e.isTrusted && H.tapBind(ID), el = k && findBind(k); if(!el || !el.contains(e.target)) return;
+          warping = true; try{ Object.defineProperty(e, "timeStamp", {value:e.timeStamp + warp}); }catch(x){}
+          setTimeout(function(){ warping = false; }, 0);
+        }, true);
+      });
+    }
+    window.__rackTapTempo = function(b, bpm){
+      if(!findBind(b)) return Promise.resolve(false);
+      hookClock();
+      var N = 9, step = 60000 / bpm, t = pNow() + warp + 6000, i = 0;   // 6 s di pausa: la macchina dimentica i colpi di prima
+      return new Promise(function(done){
+        (function hit(){
+          var el = findBind(b); if(!el){ done(false); return; }
+          warp = t + i * step - pNow(); warping = true;
+          var r = el.getBoundingClientRect(); try{ tapAt(el, r.left + r.width * b.fx, r.top + r.height * b.fy, t + i * step); }finally{ warping = false; }
+          if(++i < N) setTimeout(hit, 24); else done(true);
+        })();
+      });
+    };
+    window.__rackTap = function(b, show){
+      var el = findBind(b); if(!el) return false;
+      if(show) try{ el.scrollIntoView({block:"center", inline:"center"}); }catch(e){}
+      var r = el.getBoundingClientRect(), x = r.left + r.width * b.fx, y = r.top + r.height * b.fy;
+      tapAt(el, x, y);
+      if(x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight) window.__rackFlashPoint(x / window.innerWidth, y / window.innerHeight);
+      return true;
+    };
 
-    /* --- replay per coordinate: click reale nel punto, indipendente da DOM/canvas --- */
+    /* --- vecchi bind della 1.0, salvati come punto dello schermo --- */
     window.__rackPoint = function(nx, ny){
-      var px = Math.round(nx * window.innerWidth);
-      var py = Math.round(ny * window.innerHeight);
-      var el = document.elementFromPoint(px, py) || document.body;
-      var opt = {bubbles:true, cancelable:true, view:window, clientX:px, clientY:py, button:0};
-      try{ if(window.PointerEvent) el.dispatchEvent(new PointerEvent("pointerdown", opt)); }catch(e){}
-      try{ el.dispatchEvent(new MouseEvent("mousedown", opt)); }catch(e){}
-      try{ if(window.PointerEvent) el.dispatchEvent(new PointerEvent("pointerup", opt)); }catch(e){}
-      try{ el.dispatchEvent(new MouseEvent("mouseup", opt)); }catch(e){}
-      try{ el.dispatchEvent(new MouseEvent("click", opt)); }catch(e){}
+      var px = Math.round(nx * window.innerWidth), py = Math.round(ny * window.innerHeight);
+      tapAt(document.elementFromPoint(px, py) || document.body, px, py);
       return true;
     };
     window.__rackFlashPoint = function(nx, ny){
@@ -916,10 +1127,170 @@ function DAW_SHIM(ID){
 }
 
 /* ------------------------------------------------------------------ */
+/* 2b. DRIVER: come il rack parla con ogni macchina DocLAB             */
+/*     Ogni driver gira DENTRO lo strumento ed espone window.__rackApi */
+/*     {play(at), stop, setBpm, getBpm, isPlaying, align(t0,s),        */
+/*      setKey(0-11), getState, setState, prepare}                     */
+/*     Se una macchina cambia e l'innesto non combacia piu', si torna  */
+/*     ai suoi comandi pubblici e, in ultima, ai bind a mano.          */
+/* ------------------------------------------------------------------ */
+var DRIVERS = [
+  {id:"KF-9", re:/window\.KF9\s*=/, vol:0.85, tail:function(){
+    window.__rackApi = {
+      prepare:function(){ ensureCtx(); },
+      play:function(at){ window.KF9.play(at); }, stop:function(){ window.KF9.stop(); },
+      setBpm:function(b){ window.KF9.setBpm(b); }, getBpm:function(){ return S.bpm; },
+      isPlaying:function(){ return !!S.playing; },
+      align:function(t0, s){ if(S.playing) nextTime = window.__snap(nextTime, t0, s); },
+      setKey:function(r){ S.slots.forEach(function(x){ if(x && x.pat) x.pat.root = r; }); pat.root = r; syncAll(); save(); }
+    };
+  }},
+  {id:"303Doc", re:/app:\s*'303Doc'/, vol:0.7, tail:function(){
+    window.__rackApi = {
+      prepare:function(){ if(!started) startAudio(); },
+      play:function(at){ window.DocLAB.stop(); window.DocLAB.play(at); }, stop:function(){ window.DocLAB.stop(); },
+      setBpm:function(b){ window.DocLAB.setBpm(b); }, getBpm:function(){ return S.bpm; },
+      isPlaying:function(){ return !!S.playing; },
+      /* lo swing e' dentro nextTime: ci si aggancia solo sugli step pari */
+      align:function(t0, s){ if(S.playing && curStep % 2 === 0) nextTime = window.__snap(nextTime, t0, s * 2); },
+      setKey:function(r){
+        var d = (((r - S.root) % 12) + 18) % 12 - 6; if(!d){ return; }
+        S.banks.forEach(function(b){ b.forEach(function(x){ x.note = Math.max(12, Math.min(84, x.note + d)); }); });
+        setRoot(r); renderSteps();
+      }
+    };
+  }},
+  {id:"ACID LAB", re:/<title>\s*ACID LAB/i, vol:0.45, tail:function(){
+    window.__rackApi = {
+      prepare:function(){ initAudio(); },
+      play:function(at){ if(playing) stop(); start(); if(at > ctx.currentTime) nt = at; }, stop:function(){ if(playing) stop(); },
+      setBpm:function(b){ S.bpm = b; sls.forEach(function(f){ f(); }); if(ctx) dl.delayTime.value = 60 / b * 0.75; render(); },
+      getBpm:function(){ return S.bpm; }, isPlaying:function(){ return !!playing; },
+      align:function(t0, s){ if(playing) nt = window.__snap(nt, t0, s); },
+      setKey:function(r){ S.key = r; ui(); render(); },
+      /* ACID LAB da sola non salva niente: qui il pattern resta con la sessione */
+      getState:function(){ return {S:S, P:P}; },
+      setState:function(x){ Object.assign(S, x.S); P = x.P; se.value = S.scale; sls.forEach(function(f){ f(); }); ui(); apply(); render(); }
+    };
+  }},
+  {id:"Nekron", re:/<title>\s*NEKRON/i, vol:0.7,
+   patch:[[/L\.loopStart=L\.ctx\.currentTime\+0\.12;/, function(){ return "L.loopStart=(window.__at>L.ctx.currentTime)?window.__at:L.ctx.currentTime+0.12;window.__at=0;"; }]],
+   tail:function(){
+    window.__rackApi = {
+      play:function(at){ if(L.playing) stopSeq(); window.__at = at || 0; play(); }, stop:function(){ if(L.playing) stopSeq(); },
+      setBpm:function(b){ setBpm(b); }, getBpm:function(){ return P.bpm; }, isPlaying:function(){ return !!L.playing; },
+      align:function(t0, s){ if(L.playing) L.loopStart = window.__snap(L.loopStart, t0, s); },
+      setKey:function(r){ P.key = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"][r]; syncAll(); onParam("key"); },
+      prepare:function(){ ensureCtx(); }
+    };
+  }},
+  {id:"AcidBox", re:/window\.DocLAB\.instrument = api;/, vol:0.85,
+   patch:[[/window\.DocLAB\.instrument = api;/, function(m){ return m +
+     "api.prepare=()=>initAudio();api.isPlaying=()=>!!runRef.current;api.getBpm=()=>pRef.current.bpm;" +
+     "api.align=(t0,s)=>{if(runRef.current&&stepRef.current%2===0)nextTimeRef.current=window.__snap(nextTimeRef.current,t0,s*2)};" +
+     "api.setKey=r=>{const k=Object.keys(ROOTS).find(k=>ROOTS[k]%12===r);if(k)setRoot(k)};window.__rackApi=api;"; }]]},
+  {id:"Electribe", re:/const APP_ID = "electribe-3s"/, vol:0.65,
+   patch:[[/window\.DocLAB = Object\.assign\(window\.DocLAB \|\| \{\}, \{\s*instrument: api\s*\}\);/, function(m){ return m +
+     "api.prepare=()=>{wake()};api.align=(t0,s)=>{if(playingRef.current)nextNoteTimeRef.current=window.__snap(nextNoteTimeRef.current,t0,s)};" +
+     /* tonica: trasporta le note dei synth in tutti i banchi, le batterie restano dove sono */
+     "api.setKey=r=>{const el=document.querySelector('[aria-label=\"Tonica\"]');const cur=el?+el.value:9;const d=((r-cur)%12+18)%12-6;setRootNote(r);if(!d)return;" +
+     "const mv=ps=>ps.map(p=>p.type==='synth'&&p.notes?{...p,notes:p.notes.map(n=>typeof n==='number'?Math.max(0,Math.min(127,n+d)):n)}:p);" +
+     "for(const k in banksRef.current){const b=banksRef.current[k];if(b)banksRef.current[k]={...b,parts:mv(b.parts)}}" +
+     "partsRef.current=mv(partsRef.current);setParts(partsRef.current)};" +
+     "api.getState=()=>{const b={...banksRef.current};b[activeBankRef.current]=snapshotBank();const el=document.querySelector('[aria-label=\"Tonica\"]');return{a:activeBankRef.current,b,r:el?+el.value:9}};" +
+     "api.setState=x=>{if(!x||!x.b||!x.b[x.a])return;banksRef.current={A:null,B:null,C:null,D:null,...x.b};activeBankRef.current='_';loadBank(x.a);delete banksRef.current._;if(x.r!=null)setRootNote(x.r)};" +
+     "window.__rackApi=api;"; }]]},
+  {id:"E2S", re:/<title>\s*E2S VOICE LAB/i, vol:0.85, tail:function(){
+    window.__rackApi = {
+      prepare:function(){ return ensure(); },
+      play:function(at){
+        var me = this, want = me._w = {};
+        ensure().then(function(){                      // la prima volta il motore si costruisce qui
+          if(me._w !== want) return;
+          var late = !(at > ctx.currentTime + 0.02), sx = 15 / bpm;
+          step = 0; uiQ.length = 0; nextT = at;
+          if(late){ var n = Math.ceil((ctx.currentTime + 0.06 - at) / sx); step = n % 64; nextT = at + n * sx; }   // entra in ritardo ma in griglia
+          if(!playing){ playing = true; timer = setInterval(sched, 25); }
+          $("#play").textContent = "■ STOP"; $("#play").classList.add("on");
+        });
+      },
+      stop:function(){ this._w = null; if(playing) togglePlay(); },
+      setBpm:function(b){ var e = $("#bpm"); e.value = Math.max(100, Math.min(200, b)); e.dispatchEvent(new Event("input", {bubbles:true})); e.dispatchEvent(new Event("change", {bubbles:true})); },
+      getBpm:function(){ return bpm; }, isPlaying:function(){ return !!playing; },
+      align:function(t0, s){ if(playing) nextT = window.__snap(nextT, t0, s); }
+    };
+  }},
+  {id:"SQ-2", re:/<title>\s*SQ-2 ACIDPILOT/i, vol:0.85,
+   patch:[[/function setBpm\(v\)\{/, function(m){ return "" +
+     "window.__rackApi={prepare:function(){auInit();}," +
+     /* il motore di SQ-2 conta in millisecondi: si converte dal clock audio del rack */
+     "play:function(at){if(RT.running)stopAll();if(!AU.on)toggleAudio();RT.forceInt=S.cfg.src!=='int';intStart();if(at)RT.intT0=now()+(at-AU.ac.currentTime)*1000;}," +
+     "stop:function(){if(RT.running)stopAll();}," +
+     "setBpm:function(b){var P0=intP(),n=RT.intT0+RT.intM*P0;setBpm(b);if(RT.running)RT.intT0=n-RT.intM*intP();}," +
+     "getBpm:function(){return S.cfg.bpm;},isPlaying:function(){return !!RT.running;}," +
+     "align:function(t0,s){if(!RT.running||!AU.ac)return;var g=now()+(t0-AU.ac.currentTime)*1000,q=s*1000,x=g+Math.round((RT.intT0-g)/q)*q;if(Math.abs(x-RT.intT0)>4)RT.intT0=x;}," +
+     "setKey:function(r){setRoot(r);}};" + m; }]]}
+];
+var NEWVOL = {"KF-9":0.8, "303Doc":0.86, "ACID LAB":0.78, "Nekron":0.72, "AcidBox":0.84, "Electribe":0.66, "E2S":0.86, "SQ-2":0.92};   // macchine 3.0: tutte allo stesso volume percepito
+function modern(html){ return html.indexOf("DocLAB Bus 1") >= 0; }
+function volOf(html){ var d = driverOf(html); return !d ? 0.85 : modern(html) ? (NEWVOL[d.id] || 0.8) : d.id === "ACID LAB" && hasLink(html) ? 0.75 : d.vol; }
+function driverOf(html){
+  for(var i = 0; i < DRIVERS.length; i++) if(DRIVERS[i].re.test(html)) return DRIVERS[i];
+  return null;
+}
+/* le macchine con DocLAB Link hanno gia' i comandi dentro: niente innesti */
+function hasLink(html){ return /name="doclab:link"/.test(html.slice(0, 6000)); }
+function applyDriver(html){
+  var d = driverOf(html); if(!d || hasLink(html)) return html;
+  var O = "<scr" + "ipt>", C = "<\/scr" + "ipt>";
+  (d.patch || []).forEach(function(p){ html = html.replace(p[0], p[1]); });
+  if(d.tail){
+    var js = O + "try{(" + d.tail.toString() + ")();}catch(e){console.error('[rack driver]',e)}" + C;
+    var i = html.lastIndexOf("</body>");
+    html = i < 0 ? html + js : html.slice(0, i) + js + html.slice(i);
+  }
+  return html;
+}
+/* comandi diretti della macchina, oppure null (restano i bind) */
+function api(t){
+  try{
+    var w = t.iframe.contentWindow; if(!w) return null;
+    var d = w.DocLAB;
+    if(d && d.link && d.link.v >= 1) return d.link;
+    if(w.__rackApi) return w.__rackApi;
+    if(d && d.instrument && typeof d.instrument.play === "function") return d.instrument;
+    if(d && typeof d.play === "function") return d;
+    if(w.KF9 && typeof w.KF9.play === "function") return w.KF9;
+  }catch(e){}
+  return null;
+}
+/* comandi usati dal trasporto: nessuno se si e' scelto di assegnare i tasti a mano */
+function drv(t){ return t.manual ? null : api(t); }
+function call(t, fn, a, b){
+  var x = api(t); if(!x || typeof x[fn] !== "function" || (t.bad && t.bad[fn])) return undefined;
+  try{ return x[fn](a, b); }catch(e){ oldMachine(t, fn, e); return undefined; }
+}
+/* versione vecchia: il comando non c'e'. Si smette di chiederlo e si usano i tasti che si trovano */
+function oldMachine(t, fn, e){
+  var first = !t.bad; t.bad = t.bad || {}; t.bad[fn] = 1;
+  console.warn("[rack] " + t.name + ": " + fn + " non disponibile in questa versione (" + (e && e.message || e) + ")");
+  if(/^(play|stop|isPlaying|prepare)$/.test(fn)){ t.manual = true; t.run = false; }
+  if(/^(play|stop|isPlaying|prepare|setBpm|getBpm)$/.test(fn)) guess(t, true);
+  if(first) setTimeout(function(){ toast(t.name + " è una versione vecchia: la uso dai suoi tasti. ⚙ → Aggiorna per la nuova"); renderUnits(); setSyncBtn(); }, 50);
+}
+function isOn(t){
+  var x = drv(t); if(!x) return !!t.run;
+  if(t.bad && t.bad.isPlaying) return !!t.run;
+  try{ return x.isPlaying ? !!x.isPlaying() : (x.getState && x.getState().running ? true : false); }catch(e){ return false; }
+}
+
+/* ------------------------------------------------------------------ */
 /* 2. AUDIO ENGINE                                                     */
 /* ------------------------------------------------------------------ */
 var AC = window.AudioContext || window.webkitAudioContext;
-var ctx = new AC({latencyHint:"interactive"});
+/* buffer piu' ampio dove il processore e' piccolo: con piu' macchine insieme e' quello che toglie gli scrocchi */
+var ctx = (function(){ var tc = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  try{ return new AC({latencyHint: tc ? 0.09 : 0.045}); }catch(e){ return new AC(); } })();
 var SR = ctx.sampleRate;
 
 function g(v){ var n = ctx.createGain(); n.gain.value = (v === undefined ? 1 : v); return n; }
@@ -982,7 +1353,34 @@ tubeOut.connect(glue); glue.connect(glueOn); tubeOut.connect(glueBy);
 glueOn.connect(dcBlock); glueBy.connect(dcBlock);
 dcBlock.connect(limiter); limiter.connect(limOn); dcBlock.connect(limBy);
 limOn.connect(masterG); limBy.connect(masterG);
-masterG.connect(ctx.destination);
+var DL_TOUCH=/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+/* ==================== DocLAB Uscita 2 ====================
+   Ultimo tratto prima delle casse, uguale in tutte le macchine.
+   - larghezza: aggiunge solo segnale laterale sopra i 380 Hz; sommando i canali torna identico, il basso resta al centro
+   - altoparlante del telefono: toglie i bassi che il cono piccolo non sa muovere e li sostituisce con le loro armoniche */
+var DLSpk={on:false,list:[],set:function(v,mem){this.on=!!v;if(mem!==false)try{localStorage.setItem('doclab.spk',v?'1':'0')}catch(e){}this.list.forEach(function(f){f(!!v)})},
+  sub:function(f){this.list.push(f);f(this.on)}};
+(function(){var v=null;try{v=localStorage.getItem('doclab.spk')}catch(e){}DLSpk.on=true&&(v?v==='1':DL_TOUCH&&Math.min(screen.width,screen.height)<600)})();
+function DLOut(c,dest,wide,raw){
+  var G=function(v){var g=c.createGain();if(v!==undefined)g.gain.value=v;return g},F=function(t,f,q){var b=c.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;return b};
+  var i=G(.89),s=G(),a=F('highpass',420,-1),d=c.createDelay(.05),lf=c.createOscillator(),ld=G(.0006),w=G(wide),n=G(-1),m=c.createChannelMerger(2),k=c.createWaveShaper(),q=new Float32Array(8193);
+  a.channelCount=1;a.channelCountMode='explicit';d.delayTime.value=.0113;lf.frequency.value=.31;lf.connect(ld);ld.connect(d.delayTime);lf.start();
+  i.connect(s);i.connect(a);a.connect(d);d.connect(w);w.connect(m,0,0);w.connect(n);n.connect(m,0,1);m.connect(s);
+  for(var j=0;j<8193;j++){var u=(j/8192*2-1)*2,z=Math.abs(u),y=z<.8?z:.8+.17*Math.tanh((z-.8)/.17);q[j]=u<0?-y:y}
+  var h=G(.5);k.curve=q;s.connect(h);h.connect(k);
+  var O={input:i,wide:w.gain,dry:G(1),tap:k};k.connect(O.dry);O.dry.connect(dest);
+  if(!raw){var built=false,sg,build=function(){built=true;
+      var h1=F('highpass',140,-5),h2=F('highpass',140,2),lo=F('lowpass',150,-3),ws=c.createWaveShaper(),x=new Float32Array(4097),bh=F('highpass',200,-3),bg=G(.62),cp=c.createDynamicsCompressor(),e=G(.92);sg=G(0);
+      for(var j=0;j<4097;j++){var v=(j/4096*2-1)*2.6,r=v/(1+Math.abs(v));x[j]=r*.9+Math.abs(r)*.9}ws.curve=x;lo.channelCount=1;lo.channelCountMode='explicit';
+      cp.threshold.value=-9;cp.ratio.value=5;cp.knee.value=6;cp.attack.value=.002;cp.release.value=.09;
+      k.connect(h1);h1.connect(h2);h2.connect(cp);k.connect(lo);lo.connect(ws);ws.connect(bh);bh.connect(bg);bg.connect(cp);cp.connect(e);e.connect(sg);sg.connect(dest)};
+    DLSpk.sub(function(on){if(on&&!built)build();var t=c.currentTime;O.dry.gain.setTargetAtTime(on?0:1,t,.02);if(built)sg.gain.setTargetAtTime(on?1:0,t,.02)})}
+  return O;
+}
+/* pulsante "altoparlante del telefono" nello stile della macchina che lo ospita */
+function DLSpkButton(e){if(!e||e.__spk)return e;e.__spk=1;var tx=e.textContent;e.type='button';e.title='Adatta il suono al piccolo altoparlante del telefono. Con cuffie o casse spegnilo.';
+  e.addEventListener('click',function(){DLSpk.set(!DLSpk.on)});DLSpk.sub(function(on){e.setAttribute('aria-pressed',on);e.classList.toggle('on',on);e.dataset.on=on?'1':'0';e.textContent=tx+(on?' \u25cf':' \u25cb')});return e}
+masterG.connect(DLOut(ctx, ctx.destination, 0).input);   // la registrazione prende masterG, prima di questo tratto
 masterG.connect(split); split.connect(anaL, 0); split.connect(anaR, 1);
 
 /* --- send FX: ping-pong delay + reverb --- */
@@ -1033,17 +1431,7 @@ function applyXY(x, y){
   xyState.x = x; xyState.y = y;
 }
 
-/* --- registratore master (ScriptProcessor: gira ovunque, anche file://) --- */
-var recProc = ctx.createScriptProcessor(4096, 2, 2);
-var recSink = g(0);
-masterG.connect(recProc); recProc.connect(recSink); recSink.connect(ctx.destination);
-var REC = {on:false, L:[], R:[], n:0, t0:0};
-recProc.onaudioprocess = function(e){
-  if(!REC.on) return;
-  var l = e.inputBuffer.getChannelData(0), r = e.inputBuffer.getChannelData(1);
-  REC.L.push(new Float32Array(l)); REC.R.push(new Float32Array(r));
-  REC.n += l.length;
-};
+var recSink = g(0); recSink.connect(ctx.destination);
 
 /* ------------------------------------------------------------------ */
 /* 3. STATO HOST                                                       */
@@ -1051,7 +1439,7 @@ recProc.onaudioprocess = function(e){
 var tracks = [];          // {id,name,file,html,iframe,nodes,st,bind,sync,ready}
 var selId = null;
 var seq = 0;
-var transport = {bpm:150, playing:false, startTime:0};
+var transport = {bpm:150, playing:false, startTime:0, t0:0, b0:0, key:-1};
 
 var HOST = {
   ctx: ctx,
@@ -1061,6 +1449,21 @@ var HOST = {
     var t = byId(id);
     return t ? t.nodes.input : g(0);
   },
+  /* --- il tempo arriva anche dalle macchine --- */
+  tapBind: function(id){ var t = byId(id), b = t && t.bind.bpm; return b && b.tap ? b : null; },
+  fieldBind: function(id){ var t = byId(id), b = t && !drv(t) && t.bind.bpm; return typeof b === "string" ? b : null; },
+  /* orario del dito sullo schermo: preciso anche se le macchine stanno ridisegnando */
+  tapIn: function(id, at){ var t = byId(id); if(t && t.sync){ t._sent = null; hold(t, 1500); tapTempo(t, at); } },
+  fieldIn: function(id, v){ var t = byId(id); if(t && t.sync && v >= 60 && v <= 220) setTempo(v, t); },
+  tempoTouched: function(id){
+    var t = byId(id); if(!t || !t.sync || !drv(t)) return;
+    hold(t); if(t._look) return;
+    t._look = setInterval(function(){
+      var g = call(t, "getBpm");
+      if(g !== undefined && Math.round(g) !== transport.bpm && g >= 60 && g <= 220) setTempo(g, t);
+      if(performance.now() > t._hold){ clearInterval(t._look); t._look = 0; }
+    }, 60);
+  },
   onLearn: function(id, bindVal, tag, type){
     if(!HOST.learn || HOST.learn.id !== id) return;
     var t = byId(id), what = HOST.learn.what;
@@ -1068,10 +1471,9 @@ var HOST = {
     if(!t) return;
     t.bind[what] = bindVal;
     setLearnBtns(null);
-    var where = (bindVal && typeof bindVal === "object")
-      ? ("punto " + Math.round(bindVal.nx * 100) + "%," + Math.round(bindVal.ny * 100) + "%")
-      : bindVal;
-    toast("Bind " + what.toUpperCase() + " → " + where + " (" + tag + (type ? "/" + type : "") + ") su " + t.name);
+    if(what !== "bpm") t.run = false; else { t._sent = null; pushBpm(t); }
+    learnBar(null);
+    toast(what.toUpperCase() + " assegnato a " + (what === "bpm" && !bindVal.tap ? "campo tempo" : type ? "« " + type + " »" : "questo punto") + " su " + t.name);
     renderUnits();
   },
   frameReady: function(id){
@@ -1089,12 +1491,13 @@ var IS_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.
 /* ------------------------------------------------------------------ */
 /* 4. CARICAMENTO STRUMENTI                                            */
 /* ------------------------------------------------------------------ */
-function injectShim(html, id){
-  var tag = "<scr" + "ipt>(" + DAW_SHIM.toString() + ")(" + JSON.stringify(id) + ");<\/scr" + "ipt>";
+function injectShim(html, id, key){
+  html = applyDriver(html);
+  var tag = "<scr" + "ipt>(" + DAW_SHIM.toString() + ")(" + JSON.stringify(id) + "," + JSON.stringify(key) + ");<\/scr" + "ipt>";
   var m = html.match(/<head[^>]*>/i);
-  if(m) return html.replace(m[0], m[0] + tag);
+  if(m) return html.replace(m[0], function(){ return m[0] + tag; });
   m = html.match(/<html[^>]*>/i);
-  if(m) return html.replace(m[0], m[0] + "<head>" + tag + "</head>");
+  if(m) return html.replace(m[0], function(){ return m[0] + "<head>" + tag + "</head>"; });
   return tag + html;
 }
 
@@ -1123,43 +1526,92 @@ function addInstrument(name, html, restore){
   var t = {
     id:id, name:name.replace(/\.html?$/i, ""), file:name, html:html,
     nodes:n, ready:false,
-    st: restore && restore.st ? restore.st : {vol:0.85, pan:0, dly:0, rev:0, flt:0, mute:false, solo:false},
+    st: restore && restore.st ? restore.st : {vol:volOf(html), pan:0, dly:0, rev:0, flt:0, mute:false, solo:false},
     bind: restore && restore.bind ? restore.bind : {play:null, stop:null, bpm:null},
-    sync: restore && restore.sync !== undefined ? restore.sync : true
+    sync: restore && restore.sync !== undefined ? restore.sync : true,
+    manual: !!(restore && restore.manual), run: false
   };
   if(restore && restore.name) t.name = restore.name;
+  /* ogni macchina ha la sua memoria, legata al file: due copie = due memorie */
+  var base = "f::" + (restore && restore.file || name), k = 1;
+  while(tracks.some(function(x){ return x.key === base + "#" + k; })) k++;
+  t.key = base + "#" + k;
+  if(restore && restore.ls) memWrite(t.key, restore.ls, restore.keep);
+  t.boot = restore && restore.state;
 
   var f = document.createElement("iframe");
   f.setAttribute("allow", "autoplay; microphone; midi");
   f.addEventListener("load", function(){
-    setTimeout(function(){ if(t.sync) pushBpm(t); }, 900);
+    /* appena la macchina risponde: stato salvato, tempo e tonica del rack */
+    var tries = 0, max = driverOf(t.html) ? 40 : 12, k = setInterval(function(){
+      var ready = api(t);
+      if(!ready && tries++ < max) return;
+      clearInterval(k);
+      if(ready && t.boot){ call(t, "setState", t.boot); }
+      else if(ready && ready.setState){ var x = memGet(t.key, "__state"); if(x) try{ call(t, "setState", JSON.parse(x)); }catch(e){} }
+      t.boot = null;
+      if(!drv(t)) guess(t);
+      if(t.sync) pushBpm(t);
+      if(t.sync) pushKey(t);
+      renderUnits(); if(t.id === selId) setSyncBtn();
+    }, 150);
   });
-  f.srcdoc = injectShim(html, id);
+  f.srcdoc = injectShim(html, id, t.key);
   $("#frames").appendChild(f);
   t.iframe = f;
 
   tracks.push(t);
   applyTrack(t);
+  recAttach(t);
   select(id);
   renderUnits();
   return t;
 }
 
+/* memoria di una macchina (le chiavi localStorage del suo spazio) */
+function memRead(key){
+  var p = "rack::" + key + "::", o = {};
+  try{ for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(k.indexOf(p) === 0) o[k.slice(p.length)] = localStorage.getItem(k); } }catch(e){}
+  return o;
+}
+function memGet(key, k){ try{ return localStorage.getItem("rack::" + key + "::" + k); }catch(e){ return null; } }
+function memWrite(key, o, keep){
+  Object.keys(o).forEach(function(k){
+    try{ if(!keep || memGet(key, k) === null) localStorage.setItem("rack::" + key + "::" + k, o[k]); }catch(e){}
+  });
+}
+/* le macchine che da sole non salvano (Electribe 3s, ACID LAB) le salva il rack */
+function keepStates(){
+  tracks.forEach(function(t){
+    var a = api(t); if(!a || !a.setState || !a.getState || t.boot) return;
+    var x = JSON.stringify(call(t, "getState") || null);
+    if(x === "null" || x === t._last) return;
+    t._last = x; try{ localStorage.setItem("rack::" + t.key + "::__state", x); }catch(e){}
+  });
+}
+setInterval(keepStates, 6000);
+document.addEventListener("visibilitychange", function(){ if(document.hidden) keepStates(); });
+function packTrack(t){
+  var a = api(t), st = a && a.setState ? call(t, "getState") : undefined, ls = memRead(t.key); delete ls.__state;
+  return {file:t.file, name:t.name, st:t.st, bind:t.bind, sync:t.sync, manual:t.manual, ls:ls, state:st};
+}
+
 function removeTrack(id){
   var t = byId(id); if(!t) return;
+  call(t, "stop");
   try{ t.iframe.remove(); }catch(e){}
   try{ t.nodes.gate.disconnect(); if(t.nodes._disc) t.nodes._disc(); }catch(e){}
   tracks = tracks.filter(function(x){ return x.id !== id; });
   if(selId === id) select(tracks.length ? tracks[0].id : null);
-  renderUnits();
+  renderUnits(); paintLibs();
 }
 
 function select(id){
-  selId = id;
+  selId = id; if(HOST.learn && HOST.learn.id !== id) cancelLearn();
   tracks.forEach(function(t){ t.iframe.classList.toggle("active", t.id === id); });
   var t = byId(id);
   $("#selName").textContent = t ? t.name : "nessuna unità";
-  $("#empty").style.display = tracks.length ? "none" : "flex";
+  $("#empty").style.display = tracks.length ? "none" : "flex"; if(!tracks.length) paintLibs();
   setSyncBtn();
   renderUnits();
 }
@@ -1193,75 +1645,126 @@ function step(dir){
   select(tracks[i].id);
 }
 
-/* --- browser della cartella (funziona via http, anche da telefono) - */
 function baseURL(){ return location.href.split(/[?#]/)[0].replace(/[^/]*$/, ""); }
-function selfName(){ return decodeURIComponent(location.pathname.split("/").pop() || ""); }
 
-function openPicker(){
-  document.getElementById("picker").classList.add("on");
-  scanDir();
-}
-function closePicker(){ document.getElementById("picker").classList.remove("on"); }
+/* --- libreria DocLAB: le macchine del sito e del repo GitHub --------- */
+var REPO  = "alessandrotemi/DocLab";
+var RAW   = "https://raw.githubusercontent.com/" + REPO + "/main/";
+var GHAPI = "https://api.github.com/repos/" + REPO + "/contents/";
+/* elenco di partenza, usato solo se non c'e' rete: quello vero si legge dal repo */
+var CAT0 = [["AcidBox","AcidBox.html"],["KF-9 Kickforge","KF-9_KICKFORGE.html"],["303Doc","303Doc.html"],["Electribe 3s","Electribe_3s.html"],
+  ["Nekron MS-3","Nekron-MS3.html"],["ACID LAB","ACID_LAB.html"],["E2S VOICE LAB","E2S_VOICE_LAB.html"],["SQ-2 ACIDPILOT","SQ-2_ACIDPILOT.html"]]
+  .map(function(x){ return {n:x[0], file:x[1], d:"", c:"strumenti"}; });
+var LIVE_SYNTH = /^(E2S_VOICE_LAB|SQ-2_ACIDPILOT)\.html$/i;   // categoria "live" ma suonano
+var CATALOG = null, catWait = null, busy = {};
+var HAS_DIR = /^https?:$/.test(location.protocol) && !IS_APP;
 
-function pickHint(msg){
-  var l = $("#pickList");
-  l.innerHTML = "";
-  var d = document.createElement("div");
-  d.className = "hint"; d.innerHTML = msg;
-  l.appendChild(d);
-}
-
-function scanDir(){
-  if(IS_APP){
-    pickHint("Nell'app usa <b>+ File</b> qui sopra per scegliere un .html dai file del telefono (Download, Documenti…).<br><br>Dopo il primo caricamento l'app lo ricorda: al riavvio lo ritrovi dalle sessioni.");
-    return;
-  }
-  if(location.protocol === "file:"){
-    pickHint("Sei su <b>file://</b>: il browser non può leggere la cartella.<br><br>Avvia un server nella cartella degli strumenti:<br><span class='num'>python3 -m http.server 8000</span><br><br>poi apri <span class='num'>http://&lt;ip-del-pc&gt;:8000/TeknoRack.html</span> dal telefono. Da lì questa lista si popola da sola.");
-    return;
-  }
-  pickHint("Lettura cartella…");
-  fetch(baseURL(), {cache:"no-store"}).then(function(r){ return r.text(); }).then(function(txt){
-    var names = [], seen = {}, re = /href\s*=\s*["']([^"'?#]+\.html?)["']/gi, m;
-    while((m = re.exec(txt))){
-      var n = decodeURIComponent(m[1]).replace(/^\.\//, "");
-      if(n.indexOf("/") >= 0 || n === selfName() || seen[n]) continue;
-      seen[n] = 1; names.push(n);
-    }
-    if(!names.length){
-      pickHint("Nessun .html trovato qui.<br><br>Se il server mostra una pagina invece dell'elenco file, scrivi il nome esatto qui sotto e premi <b>Carica</b>.");
-      return;
-    }
-    var l = $("#pickList"); l.innerHTML = "";
-    names.forEach(function(n){
-      var b = document.createElement("button");
-      b.className = "pickItem";
-      b.innerHTML = "<span style='color:var(--acid)'>▤</span><b></b>";
-      b.querySelector("b").textContent = n;
-      b.onclick = function(){ loadFromPath(n); };
-      l.appendChild(b);
-    });
-  }).catch(function(){
-    pickHint("Cartella non leggibile.<br>Scrivi il nome del file qui sotto e premi <b>Carica</b>.");
+function getText(url, ms){
+  return new Promise(function(res, rej){
+    var c = window.AbortController ? new AbortController() : null;
+    var k = setTimeout(function(){ if(c) c.abort(); rej(new Error("tempo scaduto")); }, ms || 20000);
+    fetch(url, {cache:"no-cache", signal:c ? c.signal : undefined}).then(function(r){
+      if(!r.ok) throw new Error("errore " + r.status);
+      return r.text();
+    }).then(function(t){ clearTimeout(k); res(t); }, function(e){ clearTimeout(k); rej(e); });
   });
 }
+function isLibraryPage(html){ return /const APPS\s*=\s*\[/.test(html); }
+function firstOk(fns){ return fns.reduce(function(p, f){ return p.catch(f); }, Promise.reject(new Error("nessuna fonte"))); }
+
+/* prima la cartella da cui gira il rack (il sito), poi GitHub, poi la copia gia' scaricata */
+function fetchTool(file){
+  var src = [];
+  if(HAS_DIR) src.push(function(){ return getText(baseURL() + encodeURIComponent(file)).then(function(h){ if(isLibraryPage(h) || !/<script/i.test(h)) throw new Error("non trovato"); return h; }); });
+  src.push(function(){ return getText(RAW + encodeURIComponent(file)); });
+  src.push(function(){ return libGet(file).then(function(h){ if(!h) throw new Error("serve la rete la prima volta"); return h; }); });
+  return firstOk(src);
+}
+function parseCatalog(txt){
+  var out = [], re = /\{id:'[^']*',n:'([^']*)',c:'([^']*)'[^\n]*?file:'([^']*)'[^\n]*?,d:'([^']*)'/g, m;
+  while((m = re.exec(txt))) out.push({n:m[1], c:m[2], file:m[3], d:m[4]});
+  return out;
+}
+function metaOf(html, k){ var m = html.slice(0, 9000).match(new RegExp('name="' + k + '"[^>]*content="([^"]*)"')); return m ? m[1] : ""; }
+function loadCatalog(force){
+  if(CATALOG && !force) return Promise.resolve(CATALOG);
+  if(catWait) return catWait;
+  var page = firstOk([
+    function(){ return HAS_DIR ? getText(baseURL(), 8000).then(function(h){ if(!isLibraryPage(h)) throw 0; return h; }) : Promise.reject(0); },
+    function(){ return getText(RAW + "index.html", 12000); }
+  ]).then(parseCatalog, function(){ return []; });
+  var names = getText(GHAPI, 10000).then(function(t){ return JSON.parse(t).filter(function(f){ return f.type === "file"; }).map(function(f){ return f.name; }); }).catch(function(){ return []; });
+  catWait = Promise.all([page, names]).then(function(r){
+    var cat = r[0], extra = r[1].filter(function(n){
+      return /\.html?$/i.test(n) && !/^(index|404|TeknoRack)\b/i.test(n) && !cat.some(function(a){ return a.file === n; });
+    });
+    /* file nuovi nel repo, non ancora nella pagina del sito: si legge la categoria dal file */
+    return Promise.all(extra.map(function(n){
+      return fetchTool(n).then(function(h){
+        return {n:(h.match(/<title>([^<]*)/i) || [0, n])[1].split(/\s[—–|]\s/)[0].trim(), file:n, d:metaOf(h, "description"), c:metaOf(h, "doclab:category") || "altro"};
+      }).catch(function(){ return null; });
+    })).then(function(x){ return cat.concat(x.filter(Boolean)); });
+  }).then(function(all){
+    var syn = all.filter(function(a){ return (a.c === "strumenti" || LIVE_SYNTH.test(a.file)) && !/^TeknoRack/i.test(a.file); });
+    var net = syn.length > 0;
+    if(net){ try{ localStorage.setItem("rack::catalog", JSON.stringify(syn)); }catch(e){} }
+    else { try{ syn = JSON.parse(localStorage.getItem("rack::catalog")) || []; }catch(e){ syn = []; } if(!syn.length) syn = CAT0.slice(); }
+    CATALOG = syn; CATALOG.net = net; catWait = null; return CATALOG;
+  });
+  return catWait;
+}
+function countOf(file){ return tracks.filter(function(t){ return t.file === file; }).length; }
+function loadTool(item){
+  if(busy[item.file]) return busy[item.file];
+  busy[item.file] = fetchTool(item.file).then(function(html){
+    addInstrument(item.file, html, {name:item.n}); libPut(item.file, html);
+    toast(item.n + " nel rack");
+  }).catch(function(e){ toast(item.n + ": non caricata (" + (e && e.message || e) + ")"); }).then(function(){ delete busy[item.file]; paintLibs(); });
+  paintLibs();
+  return busy[item.file];
+}
+function loadAllTools(){
+  return loadCatalog().then(function(c){
+    return c.filter(function(a){ return !countOf(a.file); }).reduce(function(p, a){ return p.then(function(){ return loadTool(a); }); }, Promise.resolve());
+  });
+}
+/* stesso elenco in tre posti: finestra Libreria, rack vuoto, schermo vuoto */
+function buildLib(box, compact){
+  box.innerHTML = "";
+  var c = CATALOG;
+  if(!c){ var w = document.createElement("div"); w.className = "hint"; w.textContent = "Leggo la libreria DocLAB…"; box.appendChild(w); return; }
+  if(!compact && !c.net){ var h = document.createElement("div"); h.className = "hint"; h.textContent = "Senza rete: funzionano le macchine già caricate almeno una volta su questo dispositivo."; box.appendChild(h); }
+  c.forEach(function(a){
+    var b = document.createElement("button"), k = countOf(a.file);
+    b.className = "pickItem" + (k ? " in" : ""); b.disabled = !!busy[a.file];
+    var tx = document.createElement("span"), nm = document.createElement("b"), ds = document.createElement("small"), st = document.createElement("i");
+    nm.textContent = a.n; ds.textContent = a.d; tx.appendChild(nm); if(a.d && !compact) tx.appendChild(ds);
+    st.textContent = busy[a.file] ? "carico…" : k ? "nel rack" + (k > 1 ? " ×" + k : "") : "+ aggiungi";
+    b.appendChild(tx); b.appendChild(st);
+    b.onclick = function(){ loadTool(a); };
+    box.appendChild(b);
+  });
+  if(c.some(function(a){ return !countOf(a.file); })){
+    var all = document.createElement("button"); all.className = "btn"; all.textContent = "Carica tutte"; all.onclick = loadAllTools; box.appendChild(all);
+  }
+}
+function paintLibs(){
+  document.querySelectorAll("[data-lib]").forEach(function(b){ buildLib(b, b.getAttribute("data-lib") === "mini"); });
+}
+function openPicker(){ $("#picker").classList.add("on"); paintLibs(); loadCatalog().then(paintLibs); }
+function closePicker(){ $("#picker").classList.remove("on"); }
+function rescan(){ CATALOG = null; paintLibs(); loadCatalog(true).then(paintLibs); }
 
 function loadFromPath(p){
-  var url = /^https?:/i.test(p) ? p : baseURL() + p.replace(/^\.?\//, "");
   toast("Carico " + p + "…");
-  fetch(url, {cache:"no-store"}).then(function(r){
-    if(!r.ok) throw new Error(r.status);
-    return r.text();
-  }).then(function(html){
+  var name = decodeURIComponent(p.split(/[?#]/)[0].split("/").pop());
+  var job = /^https?:/i.test(p) ? getText(p.replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\//, "https://raw.githubusercontent.com/$1/")) : fetchTool(/\.html?$/i.test(p) ? p : p + ".html");
+  job.then(function(html){
     if(!/<html|<body|<script/i.test(html)) throw new Error("non è un HTML");
-    var name = p.split("/").pop();
-    addInstrument(name, html);
-    libPut(name, html);
-    closePicker();
+    if(!/\.html?$/i.test(name)) name += ".html";
+    addInstrument(name, html); libPut(name, html); closePicker();
     toast(name + " caricato");
-  }).catch(function(e){
-    toast("Impossibile caricare " + p + " (" + e.message + ")");
-  });
+  }).catch(function(e){ toast("Impossibile caricare " + p + " (" + (e && e.message || e) + ")"); });
 }
 
 /* ------------------------------------------------------------------ */
@@ -1301,10 +1804,11 @@ function renderUnits(){
   if(!tracks.length){
     var h = document.createElement("div");
     h.className = "hint";
-    h.innerHTML = IS_APP
+    h.innerHTML = true ? "Rack vuoto. Scegli una macchina DocLAB, oppure <b>+ File</b> per un .html tuo." : IS_APP
       ? "Rack vuoto.<br><br>Tocca <b>+ File</b> in alto e scegli un .html dai file del telefono. Ogni strumento diventa un canale del mixer e l'audio si registra in MP3, tutto offline.<br><br>Gli strumenti caricati restano in memoria: al riavvio li ricarichi dalle sessioni."
       : "Rack vuoto.<br><br><b>Sfoglia</b> elenca gli .html presenti nella cartella del server — è la via più comoda da telefono.<br><br><b>+ File</b> apre il selettore del sistema (su iOS scegli <i>Sfoglia</i> → l'app File).<br><br>Ogni strumento diventa un canale: l'audio finisce nel mixer di questo host e lo registri in MP3.";
     box.appendChild(h);
+    var ql = document.createElement("div"); ql.setAttribute("data-lib", "mini"); ql.className = "libBox"; box.appendChild(ql); buildLib(ql, true);
   }
 
   tracks.forEach(function(t){
@@ -1406,11 +1910,16 @@ function renderUnits(){
     var by = document.createElement("button");
     by.className = "btn sm" + (t.sync ? " lit grn" : ""); by.textContent = "Sync";
     by.onclick = function(){ t.sync = !t.sync; renderUnits(); setSyncBtn(); };
+    var bp = document.createElement("button");
+    bp.className = "btn sm"; bp.textContent = "▶"; bp.title = "Avvia o ferma solo questa: a rack in moto entra sulla battuta";
+    bp.setAttribute("aria-label", "Play " + t.name);
+    bp.onclick = function(){ toggleUnit(t); };
+    t._play = bp;
     var bb = document.createElement("button");
-    var nb = (t.bind.play ? "P" : "·") + (t.bind.stop ? "S" : "·") + (t.bind.bpm ? "B" : "·");
-    bb.className = "btn sm"; bb.textContent = nb; bb.title = "Bind attivi (Play / Stop / BPM)";
+    var nb = drv(t) ? "Auto" : (t.bind.play ? "P" : "·") + (t.bind.stop ? "S" : "·") + (t.bind.bpm ? "B" : "·");
+    bb.className = "btn sm"; bb.textContent = nb; bb.title = drv(t) ? "Comandi diretti: niente da assegnare" : "Bind attivi (Play / Stop / BPM)"; bb.style.display = drv(t) ? "none" : "";
     bb.onclick = function(){ select(t.id); };
-    row.appendChild(bm); row.appendChild(bs); row.appendChild(by); row.appendChild(bb);
+    row.appendChild(bp); row.appendChild(bm); row.appendChild(bs); row.appendChild(by); row.appendChild(bb);
     d.appendChild(row);
 
     d.addEventListener("click", function(e){
@@ -1430,12 +1939,11 @@ function fmt(k, v){
 /* ------------------------------------------------------------------ */
 /* 6. TRANSPORT + LEARN                                                */
 /* ------------------------------------------------------------------ */
-var LOOKAHEAD = 0.08; // margine (s) per lo start sample-accurate lato strumenti "host aware"
-
-function fire(t, bind){
+function fire(t, bind, show){
   if(!bind || !t.iframe.contentWindow) return false;
   var w = t.iframe.contentWindow;
   try{
+    if(typeof bind === "object" && bind.sel){ return w.__rackTap ? !!w.__rackTap(bind, show) : false; }
     if(typeof bind === "object" && bind.nx !== undefined){
       if(!w.__rackPoint) return false;
       var ok = w.__rackPoint(bind.nx, bind.ny);
@@ -1454,59 +1962,160 @@ function fire(t, bind){
 function bindEqual(a, b){
   if(a === b) return true;
   if(a && b && typeof a === "object" && typeof b === "object"){
+    if(a.sel || b.sel) return a.sel === b.sel && Math.abs(a.fx - b.fx) < 0.12 && Math.abs(a.fy - b.fy) < 0.12;
     return Math.abs(a.nx - b.nx) < 0.01 && Math.abs(a.ny - b.ny) < 0.01;
   }
   return false;
 }
-function pushBpm(t){
-  if(!t.bind.bpm || !t.iframe.contentWindow || !t.iframe.contentWindow.__rackSet) return;
-  try{ t.iframe.contentWindow.__rackSet(t.bind.bpm, transport.bpm); }catch(e){}
+/* --- orologio del rack: beat <-> secondi sul clock audio condiviso --- */
+function beatAt(time){ return transport.b0 + (time - transport.t0) * transport.bpm / 60; }
+function timeOf(beat){ return transport.t0 + (beat - transport.b0) * 60 / transport.bpm; }
+function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+/* mentre qualcuno regola il tempo su una macchina, il rack segue invece di imporre il suo */
+function hold(t, ms){ ms = ms || 2600; t._hold = performance.now() + ms; clearTimeout(t._holdK); t._holdK = setTimeout(function(){ pushBpm(t); }, ms + 80); }
+function held(t){ return performance.now() < (t._hold || 0); }
+function setTempo(v, from){
+  v = Math.max(60, Math.min(220, Math.round(v))); if(v === transport.bpm) return;
+  $("#bpm").value = v; onBpm(from);
+  clearTimeout(setTempo._k); setTempo._k = setTimeout(function(){ toast(transport.bpm + " BPM da " + from.name + " → tutte le macchine in Sync"); }, 350);
 }
-function playAll(){
-  function begin(){
-    // 1) tempo allineato su tutte PRIMA del downbeat condiviso
-    tracks.forEach(function(t){ if(t.sync) pushBpm(t); });
-
-    // 2) downbeat condiviso: istante futuro sullo stesso AudioContext, utile agli
-    //    strumenti "host aware" che ascoltano daw:play e schedulano con source.start(time)
-    //    invece di partire "adesso" — è quello che garantisce l'allineamento sample-accurate.
-    var t0 = ctx.currentTime + LOOKAHEAD;
-    transport.playing = true;
-    transport.startTime = t0;
-
-    // 3) reset pulito: se Stop è un controllo distinto da Play, lo premiamo prima,
-    //    così ogni macchina riparte dal proprio step 0 invece che da dove si trovava —
-    //    senza questo, due sequencer possono restare tempo-locked ma sfasati di pattern.
-    tracks.forEach(function(t){
-      if(t.sync && t.bind.stop && !bindEqual(t.bind.stop, t.bind.play)) fire(t, t.bind.stop);
-    });
-
-    // 4) via tutte insieme, nello stesso giro sincrono.
-    //    Il click da bind e l'evento daw:play sono indipendenti: uno strumento
-    //    "host aware" riceve comunque il downbeat anche senza alcun bind DOM.
-    var ok = 0, noBind = [], failed = [];
-    tracks.forEach(function(t){
-      if(!t.sync) return;
-      if(!t.bind.play) noBind.push(t.name);
-      else if(fire(t, t.bind.play)) ok++;
-      else failed.push(t.name);
-      evt(t, "play", t0);
-    });
-
-    $("#bPlay").classList.add("lit","grn"); $("#bStop").classList.remove("lit");
-    var total = tracks.filter(function(t){ return t.sync; }).length;
-    if(noBind.length) toast("Senza bind PLAY: " + noBind.join(", "));
-    else if(failed.length) toast("Non partite (iframe non pronto?): " + failed.join(", "));
-    else if(total) toast("Play — " + ok + "/" + total + " sincronizzate su downbeat comune");
+function pushBpm(t, now){
+  if(drv(t) && !(t.bad && t.bad.setBpm)){
+    var g = call(t, "getBpm");
+    if(g === undefined || Math.abs(g - transport.bpm) > 0.01) call(t, "setBpm", transport.bpm);
+    return Promise.resolve();
   }
-  if(ctx.state !== "running") ctx.resume().then(begin); else begin();
+  var w = t.iframe.contentWindow, b = t.bind.bpm;
+  if(!b || !w || !w.__rackSet) return Promise.resolve();
+  if(!b.tap){ try{ w.__rackSet(b, transport.bpm); }catch(e){} return Promise.resolve(); }
+  /* solo TAP: si aspetta che il cursore si fermi, poi si batte il tempo una volta */
+  clearTimeout(t._tapK);
+  if(t._sent === transport.bpm) return Promise.resolve();
+  return new Promise(function(done){
+    t._tapK = setTimeout(function(){
+      var v = transport.bpm; t._sent = v;
+      w.__rackTapTempo(b, v).then(function(ok){
+        if(!ok){ t._sent = null; toast("Non trovo più il tasto Tap di " + t.name + ": riassegnalo da ⚙"); }
+        else if(v !== transport.bpm) pushBpm(t);
+        done();
+      });
+    }, now ? 0 : 220);
+  });
+}
+function pushKey(t){ if(transport.key >= 0) call(t, "setKey", transport.key); }
+/* accende i motori audio uno alla volta PRIMA di fissare l'istante di partenza */
+function warm(list){
+  var cold = list.filter(function(t){ return !t._warm; });
+  if(cold.length > 2) toast("Accendo " + cold.length + " macchine…");
+  var job = cold.reduce(function(p, t){
+    return p.then(function(){ return Promise.race([Promise.resolve(call(t, "prepare")).catch(function(){}), wait(2500)]); })
+            .then(function(){ t._warm = true; return wait(20); });
+  }, Promise.resolve());
+  return job.then(function(){ return cold.length ? wait(150) : null; });
+}
+var playRun = 0;
+function playAll(){
+  var run = ++playRun;
+  var list = tracks.filter(function(t){ return t.sync; });
+  if(!list.length){ toast(tracks.length ? "Nessuna unità in Sync" : "Rack vuoto: carica prima uno strumento"); return; }
+  var direct = list.filter(drv), other = list.filter(function(t){ return !drv(t); });
+
+  (ctx.state !== "running" ? ctx.resume() : Promise.resolve()).then(function(){
+    return Promise.race([Promise.all(list.map(function(t){ return pushBpm(t, true); })), wait(1500)]);   // stesso tempo su tutte prima del via
+  }).then(function(){
+    return warm(direct);
+  }).then(function(){ return wait(60); }).then(function(){
+    /* un solo istante di partenza per tutte. Se accendere i motori ha richiesto
+       troppo tempo l'istante e' gia' passato: si rifa' con i motori ormai caldi */
+    var tries = 0;
+    function go(){
+      if(run !== playRun) return;
+      var t0 = ctx.currentTime + 0.25 + tries * 0.25;
+      direct.forEach(function(t){ call(t, "stop"); });
+      direct.forEach(function(t){ call(t, "play", t0 + lagOf(t)); });
+      /* versione troppo vecchia scoperta adesso: parte dal suo tasto, gia' riconosciuto */
+      direct.forEach(function(t){ if(t.manual && t.bind.play && !t.run) t.run = fire(t, t.bind.play); });
+      if(ctx.currentTime > t0 - 0.06 && tries++ < 3){ setTimeout(go, 30); return; }
+      transport.playing = true; transport.startTime = t0; transport.t0 = t0; transport.b0 = 0;
+      /* macchine sconosciute: bind a mano + evento daw:play, come prima */
+      var noBind = [];
+      other.forEach(function(t){
+        if(t.bind.stop && !bindEqual(t.bind.stop, t.bind.play)) fire(t, t.bind.stop);
+        else if(t.run) fire(t, t.bind.play);      // tasto unico Play/Stop gia' acceso: prima si spegne
+      });
+      var lost = [];
+      other.forEach(function(t){
+        if(!t.bind.play) noBind.push(t.name); else if(!(t.run = fire(t, t.bind.play))) lost.push(t.name);
+        evt(t, "play", t0);
+      });
+      paintTransport();
+      if(lost.length) toast("Non trovo più il tasto Play di " + lost.join(", ") + ": riassegnalo da ⚙");
+      else if(noBind.length) toast("Senza comandi diretti: assegna PLAY a " + noBind.join(", ") + " (⚙ → Bind)");
+      else toast("Play — " + list.length + (list.length === 1 ? " macchina" : " macchine insieme"));
+    }
+    go();
+  });
+}
+/* tasto unico Play/Stop: si preme solo se la macchina sta suonando, altrimenti partirebbe */
+function handStop(t){
+  var own = t.bind.stop && !bindEqual(t.bind.stop, t.bind.play);
+  if(own) fire(t, t.bind.stop); else if(t.run) fire(t, t.bind.stop || t.bind.play);
+  t.run = false; evt(t, "stop", ctx.currentTime);
 }
 function stopAll(){
-  transport.playing = false;
-  tracks.forEach(function(t){ if(t.sync) fire(t, t.bind.stop || t.bind.play); });
-  tracks.forEach(function(t){ if(t.sync) evt(t, "stop", ctx.currentTime); });
-  $("#bPlay").classList.remove("lit","grn"); $("#bStop").classList.add("lit");
+  playRun++; transport.playing = false;
+  tracks.forEach(function(t){
+    if(!t.sync) return;
+    if(drv(t)) call(t, "stop"); else handStop(t);
+  });
+  paintTransport();
 }
+/* singola macchina: a rack fermo parte da sola, a rack in moto entra sulla battuta */
+function toggleUnit(t){
+  if(!drv(t)){
+    if(t.run) handStop(t);
+    else if(!t.bind.play) toast("Assegna PLAY a " + t.name + " (⚙ → Bind)");
+    else { ctx.resume(); pushBpm(t, true); t.run = fire(t, t.bind.play); if(!t.run) toast("Non trovo più il tasto Play di " + t.name + ": riassegnalo da ⚙"); }
+    paintTransport(); return;
+  }
+  if(isOn(t) || t._cue){ t._cue = 0; call(t, "stop"); paintTransport(); return; }
+  if(!transport.playing){
+    var solo = tracks.filter(function(x){ return x !== t && x.sync; });
+    var keep = solo.map(function(x){ return x.sync; });
+    solo.forEach(function(x){ x.sync = false; });
+    var was = t.sync; t.sync = true; playAll();
+    solo.forEach(function(x, i){ x.sync = keep[i]; }); t.sync = was;
+    return;
+  }
+  ctx.resume().then(function(){ pushBpm(t); return warm([t]); }).then(function(){ return wait(40); }).then(function(){
+    if(!transport.playing) return;
+    var b = Math.ceil(beatAt(ctx.currentTime + 0.2) / 4) * 4;
+    t._cue = timeOf(b); call(t, "play", t._cue + lagOf(t)); paintTransport();
+  });
+}
+function paintTransport(){
+  $("#bPlay").classList.toggle("lit", transport.playing); $("#bPlay").classList.toggle("grn", transport.playing);
+  tracks.forEach(function(t){
+    if(!t._play) return;
+    var on = isOn(t), cue = t._cue && ctx.currentTime < t._cue;
+    if(t._cue && !cue) t._cue = 0;
+    t._play.textContent = on ? "■" : "▶";
+    t._play.classList.toggle("lit", on); t._play.classList.toggle("grn", on && !cue); t._play.classList.toggle("blu", !!cue);
+  });
+}
+/* tiene le macchine agganciate: corregge lo sfasamento dopo un cambio di BPM
+   o quando un telefono lento fa saltare qualche step */
+setInterval(function(){
+  tracks.forEach(function(t){ if(t.sync && t.ready && !t.boot && drv(t) && !held(t)) pushBpm(t); });
+  if(transport.playing){
+    var s = 15 / transport.bpm, z = timeOf(0);
+    tracks.forEach(function(t){
+      if(!t.sync || !drv(t)) return;
+      if(!t._cue || ctx.currentTime > t._cue + 0.3) call(t, "align", z + lagOf(t), s);
+    });
+  }
+  paintTransport();
+}, 250);
 function evt(t, name, time){
   try{
     var w = t.iframe.contentWindow;
@@ -1514,12 +2123,14 @@ function evt(t, name, time){
   }catch(e){}
 }
 function panic(){
-  transport.playing = false;
-  tracks.forEach(function(t){ fire(t, t.bind.stop || t.bind.play); evt(t, "stop", ctx.currentTime); });
+  playRun++; transport.playing = false;
+  tracks.forEach(function(t){
+    if(drv(t)) call(t, "stop"); else handStop(t);
+  });
   masterG.gain.cancelScheduledValues(ctx.currentTime);
   masterG.gain.setValueAtTime(0, ctx.currentTime);
   masterG.gain.setTargetAtTime(parseFloat($("#mVol").value), ctx.currentTime + 0.25, 0.05);
-  $("#bPlay").classList.remove("lit","grn");
+  paintTransport();
   toast("Panic — tutte le unità fermate");
 }
 function setLearnBtns(what){
@@ -1532,19 +2143,19 @@ function startLearn(what){
   if(!t){ toast("Seleziona prima un'unità"); return; }
   HOST.learn = {id:selId, what:what};
   setLearnBtns(what);
-  var hint = what === "bpm"
-    ? "clicca il campo del tempo dentro « " + t.name + " » (serve un controllo numerico reale)"
-    : "clicca nel punto esatto dentro « " + t.name + " » — funziona anche su knob o canvas disegnati";
-  toast("LEARN " + what.toUpperCase() + " — " + hint);
+  learnBar(what === "bpm" ? "Scorri fino al BPM di " + t.name + " e toccalo. Se c'è solo il TAP, tocca quello" : "Scorri fino al tasto " + (what === "play" ? "Play" : "Stop") + " di " + t.name + " e toccalo");
 }
+function learnBar(txt){ $("#learnBar").style.display = txt ? "flex" : "none"; if(txt) $("#learnTxt").textContent = txt; }
+function cancelLearn(){ HOST.learn = null; setLearnBtns(null); learnBar(null); }
 function testBind(what){
   var t = byId(selId);
   if(!t){ toast("Seleziona prima un'unità"); return; }
+  if(drv(t)){ toggleUnit(t); return; }
   var b = t.bind[what];
   if(!b){ toast("Nessun bind " + what.toUpperCase() + " su " + t.name); return; }
-  var ok = fire(t, b);
+  var ok = fire(t, b, true); if(ok && what === "play") t.run = !t.run;
   toast(ok ? "Test " + what.toUpperCase() + " inviato a " + t.name + " — guarda/ascolta dentro la macchina"
-           : "Test fallito: iframe non pronto o punto non valido — ribinda");
+           : "Tasto non trovato: riassegnalo");
 }
 function setSyncBtn(){
   var t = byId(selId);
@@ -1552,29 +2163,217 @@ function setSyncBtn(){
   b.textContent = t && t.sync ? "Sync ON" : "Sync OFF";
   b.classList.toggle("lit", !!(t && t.sync));
   b.classList.toggle("grn", !!(t && t.sync));
+  /* riconosciuta = comandi automatici: i tasti di assegnazione compaiono solo se servono */
+  var known = !!(t && api(t)), auto = known && !t.manual;
+  $("#bindCluster").classList.toggle("auto", auto);
+  $("#bManual").style.display = known ? "" : "none";
+  $("#bUpdate").style.display = t && driverOf(t.html) && (t.bad || !hasLink(t.html) || !modern(t.html)) ? "" : "none";
+  $("#bManual").textContent = auto ? "Comandi automatici" : "Torna automatico";
+}
+/* propone i tasti trovati dal nome; quelli gia' assegnati a mano non si toccano */
+function guess(t, quiet){
+  var g; try{ g = t.iframe.contentWindow.__rackGuess(); }catch(e){ return; }
+  var got = [];
+  [["play","Play"],["stop","Stop"],["bpm","BPM"]].forEach(function(p){
+    if(g[p[0]] && !t.bind[p[0]]){ t.bind[p[0]] = g[p[0]]; got.push(p[0] === "bpm" && g.bpm.tap ? "Tap" : p[1]); }
+  });
+  if(got.length && !quiet) toast(t.name + ": riconosciuti " + got.join(", ") + (t.bind.play ? "" : ". Assegna Play da ⚙"));
+}
+/* ogni macchina ha compressori e saturazioni che ritardano il suono di qualche millisecondo, ognuna a modo suo:
+   chi e' piu' lenta parte prima, cosi' le casse di macchine diverse cadono sullo stesso campione */
+var LAG_MAX = 0.036;
+function lagOf(t){ var a = api(t), l = a && a.latency; try{ l = typeof l === "function" ? l(ctx.sampleRate) : l; }catch(e){ l = 0; } return LAG_MAX - (l > 0 && l < LAG_MAX ? l : 0.012); }
+var LIB_FILE = {"KF-9":"KF-9_KICKFORGE.html", "303Doc":"303Doc.html", "ACID LAB":"ACID_LAB.html", "Nekron":"Nekron-MS3.html", "AcidBox":"AcidBox.html", "Electribe":"Electribe_3s.html", "E2S":"E2S_VOICE_LAB.html", "SQ-2":"SQ-2_ACIDPILOT.html"};
+/* mette l'ultima versione pubblicata al posto di quella caricata: mixer e pattern restano */
+function updateTool(){
+  var t = byId(selId), d = t && driverOf(t.html); if(!d) return;
+  toast("Cerco l'ultima versione di " + t.name + "…");
+  fetchTool(LIB_FILE[d.id]).then(function(html){
+    if(html === t.html){ toast(t.name + " è già l'ultima versione pubblicata"); return; }
+    var on = isOn(t); if(on) call(t, "stop");
+    keepStates(); t.html = html; t.file = LIB_FILE[d.id]; t.bad = null; t.manual = false; t.bind = {play:null, stop:null, bpm:null};
+    t.ready = false; t.run = false; t._sent = null; t._warm = false; t._last = null;
+    t.iframe.srcdoc = injectShim(html, t.id, t.key); libPut(t.file, html); renderUnits();
+    toast(t.name + " aggiornata alla " + (metaOf(html, "doclab:version") || "nuova versione"));
+  }).catch(function(e){ toast("Aggiornamento non riuscito: " + (e && e.message || e)); });
+}
+function toggleManual(){
+  var t = byId(selId); if(!t) return;
+  if(isOn(t)) toggleUnit(t);
+  t.bad = null; t.manual = !t.manual; t.run = false; t._sent = null; cancelLearn(); setSyncBtn();
+  if(t.manual) guess(t);
+  renderUnits();
+  toast(t.manual && t.bind.play ? "A mano: tasti riconosciuti, puoi riassegnarli" : t.manual ? "A mano: assegna Play e Stop toccando i tasti di " + t.name : t.name + " di nuovo automatica");
 }
 
 /* ------------------------------------------------------------------ */
 /* 7. REC / EXPORT                                                     */
 /* ------------------------------------------------------------------ */
+/* --- registratore: master + una traccia per canale, tutte allineate al campione ---
+   Un solo nodo con tanti ingressi: le tracce partono dallo stesso istante per costruzione.
+   AudioWorklet dove c'e' (non perde colpi se l'interfaccia rallenta), altrimenti ScriptProcessor. */
+var REC = {on:false, n:0, t0:0, multi:false, node:null, m:[], stems:[], slots:{}};
+var REC_IN = 16;   // ingresso 0 = master, 1-15 = canali
+/* motore audio dedicato: se la pagina e aperta come file il browser rifiuta il blob, allora il codice passa in linea */
+function DLMod(w,src){return w.addModule(URL.createObjectURL(new Blob([src],{type:'application/javascript'}))).catch(function(){return w.addModule('data:application/javascript;charset=utf-8,'+encodeURIComponent(src))})}
+var recReady = null;
+function recWorklet(){
+  if(recReady) return recReady;
+  recReady = new Promise(function(res){
+    if(!ctx.audioWorklet || typeof AudioWorkletNode === "undefined") return res(false);
+    var src = "class RackRec extends AudioWorkletProcessor{constructor(){super();this.n=0;this.on=true;this.b=[];" +
+      "this.port.onmessage=()=>{this.on=false}}" +
+      "flush(last){const m=[],tr=[];for(let i=0;i<this.b.length;i++){const x=this.b[i];if(!x){m.push(null);continue}" +
+      "const a=[x[0].slice(0,this.n),x[1].slice(0,this.n)];m.push(a);tr.push(a[0].buffer,a[1].buffer)}" +
+      "this.port.postMessage({n:this.n,ch:m,last:!!last},tr);this.n=0;this.b=[]}" +
+      "process(inp){if(!this.on){this.flush(true);return false}const q=128;for(let i=0;i<inp.length;i++){const c=inp[i];if(!c||!c.length)continue;" +
+      "let x=this.b[i];if(!x)x=this.b[i]=[new Float32Array(4096),new Float32Array(4096)];x[0].set(c[0],this.n);x[1].set(c[1]||c[0],this.n)}" +
+      "this.n+=q;if(this.n>=4096)this.flush();return true}}registerProcessor('rack-rec',RackRec);";
+    DLMod(ctx.audioWorklet, src).then(function(){ res(true); }, function(){ res(false); });
+    setTimeout(function(){ res(false); }, 1500);
+  });
+  return recReady;
+}
+var CRC = (function(){ var t = new Uint32Array(256); for(var i = 0; i < 256; i++){ var c = i; for(var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[i] = c; } return t; })();
+function crcRun(crc, u8){ for(var i = 0; i < u8.length; i++) crc = CRC[(crc ^ u8[i]) & 255] ^ (crc >>> 8); return crc; }
+function pcm24(l, r, n){
+  var o = new Uint8Array(n * 6), k = 0;
+  for(var i = 0; i < n; i++) for(var c = 0; c < 2; c++){
+    var x = c ? r[i] : l[i]; x = x > 1 ? 1 : x < -1 ? -1 : x;
+    var v = Math.round(x * 8388607); o[k++] = v & 255; o[k++] = (v >> 8) & 255; o[k++] = (v >> 16) & 255;
+  }
+  return o;
+}
+/* ogni ~2 MB il blocco passa a un Blob: il browser puo' tenerlo su disco e la RAM non esplode */
+function stemPush(s, u8){
+  s.crc = crcRun(s.crc, u8); s.size += u8.length; s.buf.push(u8); s.bn += u8.length;
+  if(s.bn > 2e6){ s.parts.push(new Blob(s.buf)); s.buf = []; s.bn = 0; }
+}
+function newStem(name){
+  var s = {name:name, parts:[], buf:[], bn:0, size:0, crc:-1, n:0};
+  return s;
+}
+function stemPad(s, frames){ while(frames > 0){ var k = Math.min(frames, 48000); stemPush(s, new Uint8Array(k * 6)); s.n += k; frames -= k; } }
+function recBlock(n, ch){
+  if(!n) return;
+  var M = ch[0], a = new Int16Array(n), b = new Int16Array(n);
+  if(M) for(var i = 0; i < n; i++){
+    var x = Math.max(-1, Math.min(1, M[0][i])), y = Math.max(-1, Math.min(1, M[1][i]));
+    a[i] = x < 0 ? x * 32768 : x * 32767; b[i] = y < 0 ? y * 32768 : y * 32767;
+  }
+  REC.m.push([a, b]);
+  if(REC.multi) REC.stems.forEach(function(s){
+    var c = ch[s.slot];
+    if(c){
+      if(s.n < REC.n) stemPad(s, REC.n - s.n);   // canale entrato dopo: silenzio fino a qui
+      stemPush(s, pcm24(c[0], c[1], n)); s.n += n;
+    }
+  });
+  REC.n += n;
+}
+function recAttach(t){
+  if(!REC.on || !REC.multi || REC.slots[t.id]) return;
+  var used = REC.stems.length + 1; if(used >= REC_IN){ toast("Registro 15 canali al massimo: " + t.name + " resta solo nel master"); return; }
+  REC.slots[t.id] = used;
+  var s = newStem(t.name); s.slot = used; REC.stems.push(s);
+  if(REC.merge){ var sp = ctx.createChannelSplitter(2); t.nodes.gate.connect(sp); sp.connect(REC.merge, 0, used * 2); sp.connect(REC.merge, 1, used * 2 + 1); REC.taps.push(function(){ try{ t.nodes.gate.disconnect(sp); sp.disconnect(); }catch(e){} }); }
+  else { t.nodes.gate.connect(REC.node, 0, used); REC.taps.push(function(){ try{ t.nodes.gate.disconnect(REC.node, 0, used); }catch(e){} }); }
+}
 function startRec(){
-  ctx.resume();
-  REC.on = true; REC.L = []; REC.R = []; REC.n = 0; REC.t0 = Date.now();
-  $("#bRec").classList.add("lit","red");
-  toast("Registrazione avviata");
+  if(REC.on) return;
+  REC.on = true; REC.n = 0; REC.m = []; REC.stems = []; REC.slots = {}; REC.taps = []; REC.merge = null; REC.t0 = Date.now();
+  REC.multi = $("#bMulti").classList.contains("lit");
+  $("#bRec").classList.add("lit","red"); $("#bMulti").disabled = true;
+  ctx.resume().then(recWorklet).then(function(ok){
+    if(!REC.on) return;
+    REC.t0 = Date.now();
+    if(ok){
+      REC.node = new AudioWorkletNode(ctx, "rack-rec", {numberOfInputs:REC_IN, numberOfOutputs:1, outputChannelCount:[1], channelCount:2, channelCountMode:"explicit"});
+      REC.node.port.onmessage = function(e){ recBlock(e.data.n, e.data.ch); if(e.data.last) finishRec(); };
+      masterG.connect(REC.node, 0, 0);
+    } else {
+      var N = REC.multi ? REC_IN * 2 : 2;
+      REC.merge = ctx.createChannelMerger(N); REC.node = ctx.createScriptProcessor(4096, N, 1);
+      var sp = ctx.createChannelSplitter(2); masterG.connect(sp); sp.connect(REC.merge, 0, 0); sp.connect(REC.merge, 1, 1);
+      REC.taps.push(function(){ try{ masterG.disconnect(sp); }catch(e){} });
+      REC.merge.connect(REC.node);
+      REC.node.onaudioprocess = function(e){
+        var ib = e.inputBuffer, ch = [];
+        for(var i = 0; i < N / 2; i++) if(i <= REC.stems.length) ch[i] = [ib.getChannelData(i * 2), ib.getChannelData(i * 2 + 1)];
+        recBlock(ib.length, ch);
+      };
+    }
+    REC.node.connect(recSink);
+    tracks.forEach(recAttach);
+    toast(REC.multi ? "Registro il master e " + REC.stems.length + " tracce separate" : "Registrazione avviata");
+  });
 }
 function stopRec(){
+  if(!REC.on) return;
   REC.on = false;
-  $("#bRec").classList.remove("lit","red");
-  if(!REC.n){ toast("Niente da esportare"); return; }
-  var L = flat(REC.L, REC.n), R = flat(REC.R, REC.n);
-  REC.L = []; REC.R = [];
-  exportAudio(L, R);
+  $("#bRec").classList.remove("lit","red"); $("#bMulti").disabled = false;
+  if(!REC.node){ toast("Niente da esportare"); return; }
+  if(REC.merge) finishRec(); else REC.node.port.postMessage("stop");
 }
-function flat(chunks, n){
-  var out = new Float32Array(n), o = 0;
-  for(var i = 0; i < chunks.length; i++){ out.set(chunks[i], o); o += chunks[i].length; }
-  return out;
+function finishRec(){
+  REC.taps.forEach(function(f){ f(); });
+  try{ masterG.disconnect(REC.node); }catch(e){}
+  try{ REC.node.disconnect(); if(REC.merge){ REC.node.onaudioprocess = null; REC.merge.disconnect(); } }catch(e){}
+  REC.node = null;
+  if(!REC.n){ toast("Niente da esportare"); return; }
+  var base = "jam_" + stamp();
+  if(REC.multi && REC.stems.length){
+    var names = {};
+    dl(zipStems(REC.stems.map(function(s, i){
+      if(s.n < REC.n) stemPad(s, REC.n - s.n);
+      var nm = s.name.replace(/[^\w\- ]+/g, "_"); names[nm] = (names[nm] || 0) + 1;
+      return {name:String(i + 1).padStart(2, "0") + "_" + nm + (names[nm] > 1 ? "_" + names[nm] : "") + ".wav", s:s};
+    })), base + "_tracce_" + transport.bpm + "bpm.zip");
+  }
+  var m = REC.m, n = REC.n; REC.m = []; REC.stems = [];
+  setTimeout(function(){ exportAudio(m, n, base); }, REC.multi ? 700 : 0);
+}
+function wavHead(bytes){
+  var v = new DataView(new ArrayBuffer(44)), o = 0;
+  function s(x){ for(var i = 0; i < 4; i++) v.setUint8(o++, x.charCodeAt(i)); }
+  function d(x){ v.setUint32(o, x, true); o += 4; } function w(x){ v.setUint16(o, x, true); o += 2; }
+  s("RIFF"); d(36 + bytes); s("WAVE"); s("fmt "); d(16); w(1); w(2); d(SR); d(SR * 6); w(6); w(24); s("data"); d(bytes);
+  return new Uint8Array(v.buffer);
+}
+/* CRC di (testata + dati) dai due CRC separati, senza rileggere i dati */
+function crcJoin(c1, c2, len2){
+  function mul(m, v){ var s = 0, i = 0; while(v){ if(v & 1) s ^= m[i]; v >>>= 1; i++; } return s >>> 0; }
+  function sq(m){ var o = []; for(var i = 0; i < 32; i++) o[i] = mul(m, m[i]); return o; }
+  var odd = [0xEDB88320], r = 1; for(var i = 1; i < 32; i++){ odd[i] = r; r = (r << 1) >>> 0; }
+  var ev = sq(odd); odd = sq(ev);
+  while(len2 > 0){
+    ev = sq(odd); if(len2 % 2) c1 = mul(ev, c1); len2 = Math.floor(len2 / 2); if(!len2) break;
+    odd = sq(ev); if(len2 % 2) c1 = mul(odd, c1); len2 = Math.floor(len2 / 2);
+  }
+  return (c1 ^ c2) >>> 0;
+}
+function zipStems(files){
+  var out = [], cen = [], off = 0, enc = new TextEncoder(), D = new Date();
+  var dt = (D.getHours() << 11) | (D.getMinutes() << 5) | (D.getSeconds() >> 1), dd = ((D.getFullYear() - 1980) << 9) | ((D.getMonth() + 1) << 5) | D.getDate();
+  files.forEach(function(f){
+    var h = wavHead(f.s.size), nm = enc.encode(f.name), size = 44 + f.s.size;
+    var crc = crcJoin((crcRun(-1, h) ^ -1) >>> 0, (f.s.crc ^ -1) >>> 0, f.s.size);
+    function head(sig, c){
+      var v = new DataView(new ArrayBuffer(c ? 46 : 30)), o = 0;
+      v.setUint32(0, sig, true); o = 4; if(c){ v.setUint16(o, 20, true); o += 2; }
+      v.setUint16(o, 20, true); o += 2; v.setUint16(o, 0x0800, true); o += 2; v.setUint16(o, 0, true); o += 2;
+      v.setUint16(o, dt, true); o += 2; v.setUint16(o, dd, true); o += 2;
+      v.setUint32(o, crc, true); o += 4; v.setUint32(o, size, true); o += 4; v.setUint32(o, size, true); o += 4;
+      v.setUint16(o, nm.length, true); if(c) v.setUint32(42, off, true);
+      return new Uint8Array(v.buffer);
+    }
+    cen.push(head(0x02014b50, true), nm);
+    out.push(head(0x04034b50, false), nm, h); f.s.parts.forEach(function(p){ out.push(p); }); f.s.buf.forEach(function(p){ out.push(p); });
+    off += 30 + nm.length + size;
+  });
+  var cs = cen.reduce(function(a, x){ return a + x.length; }, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob(out.concat(cen, [new Uint8Array(e.buffer)]), {type:"application/zip"});
 }
 function stamp(){
   var d = new Date(), p = function(x){ return String(x).padStart(2, "0"); };
@@ -1607,55 +2406,44 @@ function dl(blob, name){
   document.body.appendChild(a); a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 }
-function wav(L, R){
-  var n = L.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf), o = 0;
-  function s(str){ for(var i = 0; i < str.length; i++) v.setUint8(o++, str.charCodeAt(i)); }
-  s("RIFF"); v.setUint32(o, 36 + n * 4, true); o += 4; s("WAVE");
-  s("fmt "); v.setUint32(o, 16, true); o += 4;
-  v.setUint16(o, 1, true); o += 2; v.setUint16(o, 2, true); o += 2;
-  v.setUint32(o, SR, true); o += 4; v.setUint32(o, SR * 4, true); o += 4;
-  v.setUint16(o, 4, true); o += 2; v.setUint16(o, 16, true); o += 2;
-  s("data"); v.setUint32(o, n * 4, true); o += 4;
-  for(var i = 0; i < n; i++){
-    var l = Math.max(-1, Math.min(1, L[i])), r = Math.max(-1, Math.min(1, R[i]));
-    v.setInt16(o, l < 0 ? l * 0x8000 : l * 0x7FFF, true); o += 2;
-    v.setInt16(o, r < 0 ? r * 0x8000 : r * 0x7FFF, true); o += 2;
-  }
-  return new Blob([buf], {type:"audio/wav"});
+function wav16(m, n){
+  var v = new DataView(new ArrayBuffer(44)), o = 0;
+  function s(x){ for(var i = 0; i < 4; i++) v.setUint8(o++, x.charCodeAt(i)); }
+  function d(x){ v.setUint32(o, x, true); o += 4; } function w(x){ v.setUint16(o, x, true); o += 2; }
+  s("RIFF"); d(36 + n * 4); s("WAVE"); s("fmt "); d(16); w(1); w(2); d(SR); d(SR * 4); w(4); w(16); s("data"); d(n * 4);
+  return new Blob([v.buffer].concat(m.map(function(c){
+    var x = new Int16Array(c[0].length * 2);
+    for(var i = 0; i < c[0].length; i++){ x[i * 2] = c[0][i]; x[i * 2 + 1] = c[1][i]; }
+    return x;
+  })), {type:"audio/wav"});
 }
 function veil(on, title, msg){
   $("#veil").classList.toggle("on", !!on);
   if(title) $("#veilTitle").textContent = title;
   if(msg) $("#veilMsg").textContent = msg;
 }
-function exportAudio(L, R){
-  var secs = (L.length / SR);
-  var base = "jam_" + stamp();
+function exportAudio(m, n, base){
+  var secs = n / SR;
   if(typeof lamejs === "undefined"){
-    dl(wav(L, R), base + ".wav");
+    dl(wav16(m, n), base + ".wav");
     toast("Encoder MP3 non caricato — esportato WAV (" + secs.toFixed(1) + "s)");
     return;
   }
   veil(true, "Encoding MP3", secs.toFixed(1) + " s @ 320 kbps");
-  var enc, block = 1152, i = 0, out = [];
+  var enc, i = 0, out = [];
   try{ enc = new lamejs.Mp3Encoder(2, SR, 320); }
-  catch(err){ veil(false); dl(wav(L, R), base + ".wav"); toast("MP3 fallito, esportato WAV"); return; }
-  var li = new Int16Array(block), ri = new Int16Array(block);
+  catch(err){ veil(false); dl(wav16(m, n), base + ".wav"); toast("MP3 fallito, esportato WAV"); return; }
   function step(){
     var t0 = performance.now();
-    while(i < L.length && performance.now() - t0 < 24){
-      var len = Math.min(block, L.length - i);
-      for(var k = 0; k < len; k++){
-        var a = Math.max(-1, Math.min(1, L[i+k])), b = Math.max(-1, Math.min(1, R[i+k]));
-        li[k] = a < 0 ? a * 0x8000 : a * 0x7FFF;
-        ri[k] = b < 0 ? b * 0x8000 : b * 0x7FFF;
+    while(i < m.length && performance.now() - t0 < 24){
+      var c = m[i++];
+      for(var k = 0; k < c[0].length; k += 1152){
+        var buf = enc.encodeBuffer(c[0].subarray(k, k + 1152), c[1].subarray(k, k + 1152));
+        if(buf.length) out.push(new Int8Array(buf));
       }
-      var buf = enc.encodeBuffer(li.subarray(0, len), ri.subarray(0, len));
-      if(buf.length) out.push(new Int8Array(buf));
-      i += len;
     }
-    $("#progFill").style.width = Math.round(i / L.length * 100) + "%";
-    if(i < L.length){ setTimeout(step, 0); return; }
+    $("#progFill").style.width = Math.round(i / m.length * 100) + "%";
+    if(i < m.length){ setTimeout(step, 0); return; }
     var end = enc.flush(); if(end.length) out.push(new Int8Array(end));
     dl(new Blob(out, {type:"audio/mpeg"}), base + ".mp3");
     veil(false);
@@ -1695,11 +2483,12 @@ function collectMaster(){
   return {vol:parseFloat($("#mVol").value), drive:parseFloat($("#fDrive").value),
           glue:$("#bGlue").classList.contains("lit"), limit:$("#bLimit").classList.contains("lit"),
           dlyDiv:$("#dlyDiv").value, dlyFb:parseFloat($("#dlyFb").value), revSz:parseFloat($("#revSz").value),
-          bpm:transport.bpm, xyX:xyState.x, xyY:xyState.y};
+          bpm:transport.bpm, key:transport.key, xyX:xyState.x, xyY:xyState.y};
 }
 function applyMaster(m){
   if(!m) return;
   if(m.bpm){ $("#bpm").value = m.bpm; onBpm(); }
+  if(m.key !== undefined){ $("#key").value = m.key; transport.key = +m.key; }
   $("#mVol").value = m.vol; onMVol();
   $("#fDrive").value = m.drive; onDrive();
   $("#bGlue").classList.toggle("lit", !!m.glue); $("#bGlue").classList.toggle("grn", !!m.glue); onGlue(true);
@@ -1709,10 +2498,10 @@ function applyMaster(m){
   setXY(m.xyX || 0, m.xyY || 0);
 }
 function saveSession(){
-  var s = { v:1, bpm:transport.bpm, master:collectMaster(),
-    tracks: tracks.map(function(t){ return {file:t.file, name:t.name, st:t.st, bind:t.bind, sync:t.sync}; }) };
+  var s = { v:2, bpm:transport.bpm, master:collectMaster(),
+    tracks: tracks.map(packTrack) };
   dl(new Blob([JSON.stringify(s, null, 2)], {type:"application/json"}), "session_" + stamp() + ".json");
-  toast("Sessione salvata (gli HTML restano nella libreria del browser)");
+  toast("Sessione salvata: mixer, tempo, tonica e pattern delle macchine");
 }
 function loadSession(txt){
   var s;
@@ -1722,7 +2511,7 @@ function loadSession(txt){
   var missing = [];
   (s.tracks || []).reduce(function(p, rec){
     return p.then(function(){
-      return libGet(rec.file).then(function(html){
+      return libGet(rec.file).then(function(h){ return h || fetchTool(rec.file).then(function(x){ libPut(rec.file, x); return x; }).catch(function(){ return null; }); }).then(function(html){
         if(html) addInstrument(rec.file, html, rec);
         else missing.push(rec.file);
       });
@@ -1737,17 +2526,19 @@ function loadSession(txt){
 function exportBundle(){
   if(!tracks.length){ toast("Carica prima gli strumenti, poi crea il bundle"); return; }
   // clona il documento e ripulisce i nodi creati a runtime
+  cancelLearn();
   var root = document.documentElement.cloneNode(true);
   var u = root.querySelector("#units"); if(u) u.innerHTML = "";
   var fr = root.querySelector("#frames");
   if(fr){ Array.prototype.slice.call(fr.querySelectorAll("iframe")).forEach(function(n){ n.remove(); }); }
   Array.prototype.slice.call(root.querySelectorAll("script[data-rack-bundle]")).forEach(function(n){ n.remove(); });
-  var app = root.querySelector("#app"); if(app) app.classList.remove("zoom");
+  var app = root.querySelector("#app"); if(app) app.classList.remove("zoom", "fx");
+  Array.prototype.slice.call(root.querySelectorAll("[data-lib]")).forEach(function(n){ n.innerHTML = ""; });
   var pk = root.querySelector("#picker"); if(pk) pk.classList.remove("on");
   var vl = root.querySelector("#veil"); if(vl) vl.classList.remove("on");
 
   var bundle = tracks.map(function(t){
-    return {name:t.name, html:t.html, st:t.st, bind:t.bind, sync:t.sync};
+    var p = packTrack(t); p.html = t.html; p.keep = true; return p;
   });
   var payload = "window.__RACK_BUNDLE__=" + JSON.stringify(bundle) +
                 ";window.__RACK_MASTER__=" + JSON.stringify(collectMaster()) + ";";
@@ -1771,7 +2562,7 @@ function loadEmbeddedBundle(){
   var B = window.__RACK_BUNDLE__;
   if(!B || !B.length) return false;
   applyMaster(window.__RACK_MASTER__);
-  B.forEach(function(rec){ addInstrument(rec.name, rec.html, rec); });
+  B.forEach(function(rec){ addInstrument(rec.file || rec.name, rec.html, rec); });
   if(tracks.length) select(tracks[0].id);
   toast(B.length + (B.length === 1 ? " strumento pronto" : " strumenti pronti") + " — buona jam");
   return true;
@@ -1788,7 +2579,7 @@ function toast(msg){
 $("#fileIn").onchange = function(e){ readFiles(e.target.files); e.target.value = ""; };
 $("#bScan").onclick = openPicker;
 $("#pickClose").onclick = closePicker;
-$("#pickRescan").onclick = scanDir;
+$("#pickRescan").onclick = rescan;
 $("#pickGo").onclick = function(){
   var v = $("#pickPath").value.trim();
   if(v) loadFromPath(v);
@@ -1800,7 +2591,7 @@ $("#bBack").onclick  = function(){ zoom(false); };
 $("#bPrev").onclick  = function(){ step(-1); };
 $("#bNext").onclick  = function(){ step(1); };
 $("#bTools").onclick = function(){ $("#bindCluster").classList.toggle("hide"); };
-$("#bOpen").onclick = function(){ $("#sessIn").click(); };
+
 $("#sessIn").onchange = function(e){
   var f = e.target.files[0]; if(!f) return;
   var r = new FileReader(); r.onload = function(){ loadSession(String(r.result)); };
@@ -1818,48 +2609,58 @@ $("#bBundle2").onclick = exportBundle;
 });
 document.addEventListener("drop", function(e){ if(e.dataTransfer && e.dataTransfer.files.length) readFiles(e.dataTransfer.files); });
 
+$("#key").onchange = function(){ transport.key = +$("#key").value; tracks.forEach(function(t){ if(t.sync) pushKey(t); }); toast(transport.key < 0 ? "Tonica libera: ogni macchina tiene la sua" : "Tonica " + $("#key").selectedOptions[0].textContent + " su tutte le macchine in Sync"); };
+$("#bMulti").onclick = function(){ this.classList.toggle("lit"); this.classList.toggle("blu"); toast(this.classList.contains("lit") ? "Rec salva anche una traccia WAV per ogni macchina" : "Rec salva solo il mix in MP3"); };
+$("#bFx").onclick = function(){ $("#app").classList.toggle("fx"); this.classList.toggle("lit"); };
 $("#bPlay").onclick = playAll;
 $("#bStop").onclick = stopAll;
 $("#bPanic").onclick = panic;
 $("#bRec").onclick = function(){ REC.on ? stopRec() : startRec(); };
+$("#bManual").onclick = toggleManual;
+$("#bUpdate").onclick = updateTool;
+$("#learnX").onclick = cancelLearn;
 $("#bLearnPlay").onclick = function(){ startLearn("play"); };
 $("#bLearnStop").onclick = function(){ startLearn("stop"); };
 $("#bLearnBpm").onclick  = function(){ startLearn("bpm"); };
 $("#bTestPlay").onclick = function(){ testBind("play"); };
 $("#bLearnClear").onclick = function(){
   var t = byId(selId); if(!t) return;
-  t.bind = {play:null, stop:null, bpm:null}; HOST.learn = null; setLearnBtns(null);
+  t.bind = {play:null, stop:null, bpm:null}; t.run = false; t._sent = null; cancelLearn();
   renderUnits(); toast("Bind azzerati su " + t.name);
 };
 $("#bSync").onclick = function(){ var t = byId(selId); if(!t) return; t.sync = !t.sync; setSyncBtn(); renderUnits(); };
 $("#bReload").onclick = function(){
   var t = byId(selId); if(!t) return;
-  t.ready = false;
-  t.iframe.srcdoc = injectShim(t.html, t.id);
+  t.ready = false; t.run = false; t._sent = null;
+  t._warm = false;
+  t.iframe.srcdoc = injectShim(t.html, t.id, t.key);
   toast("Ricaricata " + t.name);
 };
 
-function onBpm(){
+function onBpm(from){
+  /* il conto dei beat riparte da adesso, cosi' la griglia non salta */
+  if(transport.playing){ var now = ctx.currentTime, b = beatAt(now); transport.t0 = now; transport.b0 = b; }
   transport.bpm = parseInt($("#bpm").value, 10);
   $("#bpmV").textContent = transport.bpm;
   onDly();
-  tracks.forEach(function(t){ if(t.sync) pushBpm(t); });
+  tracks.forEach(function(t){ if(t.sync && t !== from) pushBpm(t); });
 }
-$("#bpm").addEventListener("input", onBpm);
+$("#bpm").addEventListener("input", function(){ tracks.forEach(function(t){ t._hold = 0; }); onBpm(); });
 
 var taps = [];
-$("#bTap").onclick = function(){
-  var now = performance.now();
+/* un solo contatore: TAP del rack o di una macchina senza comandi diretti */
+function tapTempo(from, at){
+  var now = at === undefined ? performance.now() : at;
+  if(tapTempo.from !== from) taps = [];
+  tapTempo.from = from;
   taps = taps.filter(function(x){ return now - x < 2400; });
   taps.push(now);
   if(taps.length >= 3){
-    var d = [];
-    for(var i = 1; i < taps.length; i++) d.push(taps[i] - taps[i-1]);
-    var avg = d.reduce(function(a,b){ return a+b; }, 0) / d.length;
-    var b = Math.round(60000 / avg);
-    if(b >= 60 && b <= 220){ $("#bpm").value = b; onBpm(); }
+    var b = Math.round(60000 * (taps.length - 1) / (taps[taps.length - 1] - taps[0]));
+    if(b >= 60 && b <= 220){ if(from) setTempo(b, from); else { $("#bpm").value = b; onBpm(); } }
   }
-};
+}
+$("#bTap").onclick = function(e){ tapTempo(null, e.timeStamp); };
 
 function onMVol(){
   var v = parseFloat($("#mVol").value);
@@ -2015,6 +2816,9 @@ setLearnBtns(null); setSyncBtn();
 if(window.matchMedia("(max-width:860px)").matches) $("#bindCluster").classList.add("hide");
 $("#empty").style.display = "flex";
 try{ loadEmbeddedBundle(); }catch(e){ console.error("[rack] bundle load", e); }
+if(!tracks.length){ renderUnits(); paintLibs(); loadCatalog().then(paintLibs); }
+
+DLSpkButton(document.getElementById("bSpk"));
 </script>
 </body>
 </html>
