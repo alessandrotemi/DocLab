@@ -6,7 +6,7 @@
 <title>SQ-2 ACIDPILOT</title>
 <meta name="description" content="Sequencer acid a due tracce per telefono Android: riceve il MIDI clock dall'Electribe e pilota TD-3 e Donner B1, con preset e scale che seguono la tonalità.">
 <meta name="doclab:category" content="strumenti">
-<meta name="doclab:version" content="1.5.0">
+<meta name="doclab:version" content="1.6.0">
 <meta name="doclab:link" content="1">
 <meta name="theme-color" content="#09090a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -102,7 +102,7 @@ button{background:none;border:0;cursor:pointer;touch-action:manipulation}
 
 /* ---------- sezioni ---------- */
 .sec-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 5px}
-.sec-h .inf{font-size:10px;color:var(--gry);letter-spacing:.05em}
+.btn.mini{min-height:28px;font-size:10px;padding:0 10px;align-self:center;position:relative}.btn.mini::after{content:"";position:absolute;inset:-8px 0}.sec-h .inf{margin-left:auto;font-size:10px;color:var(--gry);letter-spacing:.05em}
 .sec-h .inf b{color:var(--red);font-weight:400}
 .row8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
 .scnwrap{display:grid;grid-template-columns:minmax(0,1fr) 62px;gap:5px}
@@ -155,6 +155,8 @@ button{background:none;border:0;cursor:pointer;touch-action:manipulation}
 .oct{display:grid;grid-template-columns:1fr auto 1fr;gap:3px;align-items:center}
 .oct .btn{font-size:13px}
 .oct span{font-size:11px;color:var(--wht);min-width:30px;text-align:center}
+.sfx{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sfx .oct{grid-template-columns:44px 1fr 44px}.sfx .btn{min-height:38px;font-size:15px}.sfx .oct span.mod{color:var(--red2)}
+.st .rp{position:absolute;right:3px;top:50%;margin-top:7px;font-size:8px;font-weight:700;color:var(--gry)}.st.prb{border-style:dashed;border-color:#6a6a72}
 .kbh{display:flex;align-items:center;gap:8px}
 .kbh .seg{flex:0 0 auto}
 .kbh .seg .btn,#btnSpk{min-height:40px;padding:0 10px;font-size:10.5px}
@@ -204,10 +206,21 @@ button{background:none;border:0;cursor:pointer;touch-action:manipulation}
 .seg .btn{flex:1;min-height:38px}
 .hint{font-size:10px;color:#85858d;line-height:1.5}
 .hint b{color:#d3d3d8;font-weight:700}
-.outrow{display:grid;grid-template-columns:auto minmax(0,1fr) 76px 58px;gap:6px;align-items:center;margin-bottom:8px}
+.outrow{display:grid;grid-template-columns:44px minmax(0,1fr) 78px;gap:6px;align-items:center;margin-bottom:8px}
 .outrow:last-of-type{margin-bottom:6px}
 .outrow .tn{font-size:12px;color:var(--wht);font-weight:700;min-width:44px}
+.outrow .btn{min-height:38px}.outrow .btn:nth-of-type(1){grid-column:2}.outrow .btn:nth-of-type(2){grid-column:3;padding:0;font-size:10px}
 .outrow select{height:38px;background:#09090a;border:1px solid #37373d;border-radius:7px;padding:0 6px;font-size:12px;color:#ececf0;min-width:0}
+.chi{display:grid;grid-template-columns:22px 1fr 1fr 40px;gap:8px;align-items:center;padding:7px 8px;border-radius:8px;background:#18181b;border:1px solid #2b2b30;margin-bottom:6px}
+.chi.now{border-color:var(--red)}.chi>i{font-style:normal;font-size:11px;color:#8d8d95}.chi .btn{min-height:40px;font-size:14px;padding:0}.chi .oct span{min-width:52px;font-size:12px}
+.dev{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:8px;background:#18181b;border:1px solid #2b2b30;margin-bottom:6px}
+.dn{flex:1;min-width:0}.dn b{display:block;font-size:12.5px;color:var(--wht);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dn span{display:block;font-size:10px;color:#9a9aa1;margin-top:3px;line-height:1.35}
+.db{display:flex;gap:5px;flex-wrap:wrap}.db .btn{min-height:40px;padding:0 11px}
+#unk{padding:10px;border-radius:7px;background:#18181b;border:1px solid var(--red);font-size:12px;line-height:1.4}#unk p{margin-bottom:8px}#unk .btn{flex:1}
+#diag{list-style:none;margin-top:9px;font-size:11px;line-height:1.45}#diag li{padding:3px 0 3px 17px;position:relative;color:#9a9aa1}#diag b{font-weight:400;color:#d8d8dc}
+#diag li::before{content:"";position:absolute;left:2px;top:8px;width:8px;height:8px;border-radius:50%}#diag .ok::before{background:#e8e8ec}#diag .ko::before{border:2px solid var(--red);width:5px;height:5px}#diag .ko b{color:var(--red2)}
+#logBox{margin-top:8px;max-height:190px;overflow:auto;background:#09090a;border:1px solid #2b2b30;border-radius:7px;padding:8px;font:10px/1.5 var(--mono);color:#a9a9b0;white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text}
+#scanBox{display:flex;gap:12px;align-items:center;background:#18181b;border:1px solid var(--red);border-radius:8px;padding:10px;margin-bottom:8px}#scanBox .lcd{font-size:34px;min-width:52px;text-align:center}#scanBox p{font-size:11px;margin-bottom:8px}#scanBox .btn{min-height:44px;padding:0 14px}
 .midist{font-size:11px;color:#9a9aa1;line-height:1.4}
 .midist.ok{color:var(--wht)}
 .midist.ok::before{content:"● ";color:var(--red)}
@@ -238,6 +251,7 @@ button{background:none;border:0;cursor:pointer;touch-action:manipulation}
   .top{gap:5px} .tbtn{width:39px} .disp{padding:3px 7px} .lcd{min-width:52px;font-size:18px}
   .trk .mute{width:46px} .tpat{min-width:60px}
   .tools .btn{font-size:9.5px;letter-spacing:.02em}
+  .kbh{gap:5px}.kbh .seg .btn{padding:0 8px}#btnAudio,#btnSpk{padding:0 7px;letter-spacing:0}
 }
 
 /* scritte leggibili su telefono */
@@ -286,7 +300,8 @@ button{background:none;border:0;cursor:pointer;touch-action:manipulation}
     <button class="btn tbtn" id="btnFs" aria-label="Schermo intero">⛶</button>
   </header>
 
-  <div id="banner" class="banner hidden"></div>
+  <div id="banner" class="banner hidden" role="status"></div>
+  <div id="unk" class="hidden"></div>
 
   <section id="rack"></section>
 
@@ -299,7 +314,7 @@ button{background:none;border:0;cursor:pointer;touch-action:manipulation}
   </section>
 
   <section>
-    <div class="sec-h"><span class="lbl">SCENE</span><span class="inf" id="scnInf"></span></div>
+    <div class="sec-h" style="align-items:center"><span class="lbl">SCENE</span><span class="inf" id="scnInf"></span><button class="btn mini" id="btnChain">CATENA</button></div>
     <div class="scnwrap"><div class="row8" id="scnRow"></div><button class="btn" id="btnStore">STORE</button></div>
   </section>
 
@@ -336,13 +351,18 @@ button{background:none;border:0;cursor:pointer;touch-action:manipulation}
     <button class="btn" id="bRec">REC→</button>
   </section>
 
+  <section class="sfx">
+    <div class="oct"><button class="btn" id="bRDn" aria-label="Meno colpi">−</button><span id="vRat">COLPI ×1</span><button class="btn" id="bRUp" aria-label="Più colpi">+</button></div>
+    <div class="oct"><button class="btn" id="bPDn" aria-label="Meno probabilità">−</button><span id="vPrb">PROB 100%</span><button class="btn" id="bPUp" aria-label="Più probabilità">+</button></div>
+  </section>
+
   <section class="kbh">
     <span class="lbl">TASTI</span>
     <div class="seg" id="segKb"><button class="btn" data-v="scale">GRADI</button><button class="btn" data-v="piano">PIANO</button></div>
     <button class="btn" id="btnAudio" aria-label="Anteprima audio">🔊 ANTEPRIMA</button><button class="btn" id="btnSpk">TEL.</button>
   </section>
   <section id="kb"></section>
-  <div class="ver">DOCLAB · SQ-2 ACIDPILOT v1.5.0</div>
+  <div class="ver">DOCLAB · SQ-2 ACIDPILOT v1.6.0</div>
 </div>
 
 <!-- SETUP -->
@@ -354,6 +374,16 @@ button{background:none;border:0;cursor:pointer;touch-action:manipulation}
       <h4>MIDI</h4>
       <div class="fr"><button class="btn" id="btnMidi" style="flex:1;min-height:40px">CONNETTI MIDI</button></div>
       <div class="midist" id="midiStat">MIDI non collegato.</div>
+      <ul id="diag"></ul>
+    </div>
+
+    <div class="blk">
+      <h4>MACCHINE COLLEGATE</h4>
+      <div id="devs"></div>
+      <div class="fr" style="margin-top:8px"><button class="btn" id="btnScan" style="flex:1;min-height:40px">RICERCA COMPLETA</button></div>
+      <p class="hint">Il puntino si accende quando la macchina manda qualcosa. Tocca il nome della traccia per assegnarla: suona una nota di prova. <b>RICERCA COMPLETA</b> ricarica la pagina e fa ricontrollare l'USB ad Android: usala se una macchina manca. I pattern restano salvati.</p>
+      <div class="fr" style="margin-top:10px"><button class="btn" id="btnLog" style="flex:1">COPIA REGISTRO</button><button class="btn" id="btnLogV" style="flex:1">MOSTRA</button></div>
+      <pre id="logBox" class="hidden"></pre>
     </div>
 
     <div class="blk">
@@ -367,9 +397,10 @@ button{background:none;border:0;cursor:pointer;touch-action:manipulation}
 
     <div class="blk">
       <h4>USCITE</h4>
-      <div class="outrow"><span class="tn" id="oName0">TD-3</span><select id="selOut0"></select><select id="selCh0"></select><button class="btn" id="btnTest0">TEST</button></div>
-      <div class="outrow"><span class="tn" id="oName1">B1</span><select id="selOut1"></select><select id="selCh1"></select><button class="btn" id="btnTest1">TEST</button></div>
-      <p class="hint">Due porte diverse (TD-3 e B1 via USB) oppure la stessa interfaccia su due canali diversi.</p>
+      <div class="outrow"><span class="tn" id="oName0">TD-3</span><select id="selOut0"></select><select id="selCh0"></select><button class="btn" id="btnTest0">TEST</button><button class="btn" id="btnCh0">TROVA CH</button></div>
+      <div class="outrow"><span class="tn" id="oName1">B1</span><select id="selOut1"></select><select id="selCh1"></select><button class="btn" id="btnTest1">TEST</button><button class="btn" id="btnCh1">TROVA CH</button></div>
+      <div id="scanBox" class="hidden"><div class="lcd" id="scanCh">1</div><div><p id="scanTx"></p><div class="fr"><button class="btn on" id="scanHit">SENTITA!</button><button class="btn" id="scanNo">FERMA</button></div></div></div>
+      <p class="hint">Vista ma muta? Di solito è il canale. <b>TROVA CH</b> prova i 16 canali uno dopo l'altro: premi SENTITA appena la macchina suona. Le due tracce possono stare su due porte o sulla stessa interfaccia con due canali.</p>
     </div>
 
     <div class="blk">
@@ -390,8 +421,10 @@ button{background:none;border:0;cursor:pointer;touch-action:manipulation}
       <p><b>Hub:</b> usa un hub USB-C OTG <b>senza uscita HDMI</b>, con una porta di alimentazione (PD) a cui collegare il caricatore. Gli hub con HDMI possono far diventare nero lo schermo del telefono.</p>
       <p><b>OTG:</b> su OnePlus attiva <b>Impostazioni → Impostazioni aggiuntive → Connessione OTG</b> (cerca "OTG" nelle impostazioni). Su questi telefoni l'OTG può spegnersi da solo dopo 10 minuti senza uso: riattivalo prima del live.</p>
       <p><b>Browser:</b> Chrome per Android, pagina aperta da https (GitHub Pages). Web MIDI non funziona da file locale.</p>
-      <p><b>Electribe:</b> clock interno e trasmissione del clock sulla porta che usi. Play e stop dell'Electribe avviano e fermano l'app.</p>
+      <p><b>Electribe:</b> Global → <b>Clock Mode: Internal</b>. Su External USB o External MIDI riceve il clock e non lo manda. Play e stop dell'Electribe avviano e fermano l'app.</p>
+      <p><b>Altre app MIDI:</b> chiudi SynthTool, Donner Control e simili sul telefono: Android dà ogni uscita a una sola app per volta.</p>
       <p><b>TD-3 (SynthTool):</b> canale MIDI; accent = velocity sopra 100; slide = note sovrapposte (spegni Multi Trigger se non scivola). <b>B1 (Donner Control):</b> canale MIDI e Accent Velocity Threshold sotto il valore ACC della traccia.</p>
+      <p><b>Catena:</b> mette in fila le scene, ognuna per le battute che vuoi. <b>COLPI</b> ripete la nota dentro lo step, <b>PROB</b> decide quante volte suona.</p>
       <p><b>Uso:</b> pattern tocca = in coda + modifica, tieni premuto = solo modifica. STORE + scena = salva. Step: tocca = seleziona, ritocca = acceso/spento. REC→ scrive e avanza.</p>
     </div>
   </div>
@@ -420,6 +453,20 @@ button{background:none;border:0;cursor:pointer;touch-action:manipulation}
   </div>
 </div>
 
+<!-- CATENA -->
+<div class="modal hidden" id="mChain">
+  <div class="sheet">
+    <div class="shd"><b>CATE<em>NA</em></b><button class="btn" data-close="mChain">✕</button></div>
+    <div class="blk">
+      <div class="fr"><span class="k">Catena</span><div class="seg" id="segChain"><button class="btn" data-v="1">ATTIVA</button><button class="btn" data-v="0">SPENTA</button></div></div>
+      <div class="fr"><span class="k">Alla fine</span><div class="seg" id="segLoop"><button class="btn" data-v="1">RICOMINCIA</button><button class="btn" data-v="0">RESTA</button></div></div>
+    </div>
+    <div id="chList"></div>
+    <div class="fr" style="margin-top:8px"><button class="btn" id="chAdd" style="flex:1;min-height:42px">+ AGGIUNGI PARTE</button></div>
+    <p class="hint" id="chInf" style="margin-top:8px"></p>
+  </div>
+</div>
+
 <!-- PRESET -->
 <div class="modal hidden" id="mPreset">
   <div class="sheet">
@@ -438,7 +485,7 @@ button{background:none;border:0;cursor:pointer;touch-action:manipulation}
 'use strict';
 
 /* ================= costanti ================= */
-const VER='1.5.0', LS='doclab_sq2_acidpilot_v1';
+const VER='1.6.0', LS='doclab_sq2_acidpilot_v1';
 const MAXS=32, NP=8, NS=8, NT=2, OVL=6, HZ=8;
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const IVN=['1','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7'];
@@ -548,7 +595,7 @@ function tokToStep(tk,cfg){
 function applyTokens(p,toks,cfg){
   p.len=clamp(toks.length,1,MAXS);
   for(let k=0;k<MAXS;k++){
-    const tk=k<p.len?toks[k]:null, s=p.st[k];
+    const tk=k<p.len?toks[k]:null, s=p.st[k]; s.r=1; s.p=100;
     if(!tk){s.on=false; s.d=0; s.c=0; s.a=false; s.s=false; continue;}
     const dc=tokToStep(tk,cfg); s.on=true; s.d=dc.d; s.c=dc.c; s.a=tk.a; s.s=tk.s;
   }
@@ -559,26 +606,28 @@ function remapPat(p,fromIv,toIv,root){
 }
 
 /* ================= stato ================= */
-function mkStep(){return{on:false,d:0,c:0,a:false,s:false};}
+function mkStep(){return{on:false,d:0,c:0,a:false,s:false,r:1,p:100};}   /* r = colpi nello step, p = probabilita' % */
 function mkPat(){return{len:16,st:Array.from({length:MAXS},mkStep)};}
-function mkTrack(i){return{name:i?'B1':'TD-3',out:{id:'',name:''},ch:i?1:0,oct:2,vel:80,acc:127,gate:50,swing:50,rate:6,off:0,
+function mkTrack(i){return{name:i?'B1':'TD-3',out:portSel(),ch:i?1:0,oct:2,vel:80,acc:127,gate:50,swing:50,rate:6,off:0,
   mute:false,tr:0,play:0,edit:0,pats:Array.from({length:NP},mkPat)};}
-function mkCfg(){return{src:'ext',inp:{id:'',name:''},bpm:150,timing:'direct',quant:'end',root:6,scale:'Dorico',wake:true,sched:'hw',kb:'scale'};}
+function mkCfg(){return{src:'ext',inp:portSel(),bpm:150,timing:'direct',quant:'end',root:6,scale:'Dorico',wake:true,sched:'hw',kb:'scale',ign:[]};}
 function mkState(){
-  const s={v:2,sel:0,trs:[mkTrack(0),mkTrack(1)],scn:Array(NS).fill(null),cfg:mkCfg()};
+  const s={v:2,sel:0,trs:[mkTrack(0),mkTrack(1)],scn:Array(NS).fill(null),chain:{on:false,loop:true,it:[]},cfg:mkCfg()};
   const demo=[['Acidcore I','Sirena','Malinconia','Mental'],['Basso rotolante','Controtempo','Galoppo','Dub acid']];
   demo.forEach((list,i)=>list.forEach((nm,k)=>{const pr=PRESETS.find(x=>x.n===nm); if(pr) applyTokens(s.trs[i].pats[k],pr.toks,s.cfg);}));
   for(let k=0;k<4;k++) s.scn[k]={p:[k,k]};
   return s;
 }
 function num(v,a,b,d){v=Number(v);return Number.isFinite(v)?clamp(Math.round(v),a,b):d;}
-function portSel(p){return(p&&typeof p==='object')?{id:String(p.id||''),name:String(p.name||'')}:{id:'',name:''};}
+/* Una porta si ricorda per nome, produttore e numero d'ordine tra porte omonime. Mai per ID: Chrome per Android
+   numera le porte in ordine di arrivo, quindi lo stesso ID domani e' un'altra macchina. pick = scelta fatta a mano. */
+function portSel(p){return(p&&typeof p==='object')?{name:String(p.name||''),mf:String(p.mf||''),ix:num(p.ix,0,15,0),pick:!!p.pick}:{name:'',mf:'',ix:0,pick:false};}
 function sanStep(q,cfg,L){
   if(!q||typeof q!=='object') return mkStep();
   let d=0,c=0;
   if(q.d!==undefined&&Number.isFinite(Number(q.d))){d=clampD(num(q.d,-96,96,0),L); c=num(q.c,-3,3,0);}
   else if(q.n!==undefined&&Number.isFinite(Number(q.n))){const f=fromPitch(num(q.n,0,48,0),cfg.root,ivOf(cfg.scale),false); d=clampD(f.d,L); c=f.c;} /* salvataggi v1.0 */
-  return {on:!!q.on,d:d,c:c,a:!!q.a,s:!!q.s};
+  return {on:!!q.on,d:d,c:c,a:!!q.a,s:!!q.s,r:num(q.r,1,4,1),p:q.p?num(q.p,10,100,100):100};
 }
 function sanitizePat(sp,cfg){
   const xp=mkPat(), L=ivOf(cfg.scale).length; if(!sp||typeof sp!=='object') return xp;
@@ -591,10 +640,10 @@ function sanitize(o){
   if(!o||typeof o!=='object') return s;
   s.sel=num(o.sel,0,NT-1,0);
   if(o.cfg&&typeof o.cfg==='object'){const c=o.cfg,x=s.cfg;
-    x.src=c.src==='int'?'int':'ext'; x.inp=portSel(c.inp); x.bpm=num(c.bpm,60,200,150);
+    x.src=c.src==='int'?'int':'ext'; x.inp=portSel(c.inp); x.bpm=num(c.bpm,60,220,150);
     x.timing=c.timing==='predict'?'predict':'direct'; x.quant=c.quant==='bar'?'bar':'end';
     x.root=num(c.root,0,11,6); x.scale=SCALES[c.scale]?c.scale:'Dorico'; x.wake=c.wake!==false; x.sched=c.sched==='js'?'js':'hw';
-    x.kb=c.kb==='piano'?'piano':'scale';}
+    x.kb=c.kb==='piano'?'piano':'scale'; x.ign=Array.isArray(c.ign)?c.ign.slice(0,40).map(String):[];}
   if(Array.isArray(o.trs)) for(let i=0;i<NT;i++){const t=o.trs[i]; if(!t||typeof t!=='object') continue; const x=s.trs[i];
     x.name=String(t.name||x.name).slice(0,10)||x.name; x.out=portSel(t.out); x.ch=num(t.ch,0,15,x.ch); x.oct=num(t.oct,0,6,2);
     x.vel=num(t.vel,1,127,80); x.acc=num(t.acc,1,127,127); x.gate=num(t.gate,10,90,50); x.swing=num(t.swing,50,75,50);
@@ -603,6 +652,7 @@ function sanitize(o){
     if(Array.isArray(t.pats)) for(let p=0;p<NP;p++){if(t.pats[p]&&typeof t.pats[p]==='object') x.pats[p]=sanitizePat(t.pats[p],s.cfg);}
   }
   if(Array.isArray(o.scn)) for(let k=0;k<NS;k++){const q=o.scn[k]; s.scn[k]=(q&&Array.isArray(q.p))?{p:[num(q.p[0],0,NP-1,0),num(q.p[1],0,NP-1,0)]}:null;}
+  if(o.chain&&typeof o.chain==='object'){const c=o.chain; s.chain={on:!!c.on,loop:c.loop!==false,it:Array.isArray(c.it)?c.it.slice(0,16).filter(x=>x&&typeof x==='object').map(x=>({s:num(x.s,0,NS-1,0),b:num(x.b,1,64,4)})):[]};}
   return s;
 }
 let S;
@@ -614,9 +664,9 @@ function curIv(){return ivOf(S.cfg.scale);}
 function pitchOf(s){return pitchOfD(s.d,s.c,curIv(),S.cfg.root);}
 
 /* ================= runtime ================= */
-function mkRtTrack(){return{next:0,lastSched:-1,held:null,queued:-1,hq:[],snd:new Map(),flash:-1e9,uiIdx:-1};}
-const RT={forceInt:false,acc:null,inp:null,out:[null,null],running:false,tick:-1,
-  clk:{P:60000/(150*24),fa:0,phaseT:0,lastT:0,n:0,buf:[],bad:0,seen:-1e9,free:0},
+function mkRtTrack(){return{next:0,lastSched:-1,held:null,queued:-1,hq:[],snd:new Map(),flash:-1e9,uiIdx:-1,ci:-1};}
+const RT={forceInt:false,acc:null,inp:null,src:null,srcSeen:-1e9,resume:false,busy:false,slow:0,unk:[],stuck:[[],[]],sig:'',log:[],scan:null,out:[null,null],running:false,tick:-1,
+  clk:{i0:0,t0:0,PL:0,P:60000/(150*24),fa:0,phaseT:0,lastT:0,n:0,buf:[],bad:0,seen:-1e9,free:0},
   trs:[mkRtTrack(),mkRtTrack()],
   intT0:0,intM:0,worker:null,workerFail:false,iv:0,timerOn:false,
   jsq:[],jsTm:0,wake:null,clip:null,undo:null,scene:-1,storeArm:false,clkLost:false,hidRun:false,
@@ -970,7 +1020,7 @@ function intP(){return 60000/(S.cfg.bpm*24);}
 function baseNote(tr){return 12*(tr.oct+1);}
 
 function resetTransport(){
-  for(let i=0;i<NT;i++){releaseTrack(i);const rt=RT.trs[i]; rt.next=0; rt.lastSched=-1; rt.hq.length=0; rt.uiIdx=-1;}
+  for(let i=0;i<NT;i++){releaseTrack(i);const rt=RT.trs[i]; rt.next=0; rt.lastSched=-1; rt.hq.length=0; rt.uiIdx=-1; rt.ci=-1;}
   RT.tick=-1; RT.clkLost=false; RT.uiDirty=true;
 }
 function stopAll(){
@@ -994,8 +1044,22 @@ function schedTo(n,L,T,P){
     for(;b<=n+L;b+=tps){playBoundary(i,b,T+(b-n)*P,P); rt.lastSched=b;}
   }
 }
+/* Catena: la posizione si ricava dal numero di battuta, quindi resta giusta anche dopo un salto dell'Electribe.
+   n = quante parti sono passate in tutto, cosi' una catena di una sola parte riparte comunque a ogni giro. */
+function chainAt(bar){const it=S.chain.it; let tot=0; for(const x of it) tot+=x.b; if(!tot) return null;
+  const lap=Math.floor(bar/tot); if(!S.chain.loop&&lap>0) return {i:it.length-1,n:it.length-1,left:0};
+  let r=bar%tot; for(let k=0;k<it.length;k++){if(r<it[k].b) return {i:k,n:lap*it.length+k,left:it[k].b-r}; r-=it[k].b;} return null;}
+function chainStep(i,bar){
+  const at=chainAt(bar), rt=RT.trs[i], tr=S.trs[i]; if(!at) return;
+  if(i===0) RT.chPos=at;
+  if(at.n===rt.ci) return; rt.ci=at.n;
+  const sc=S.scn[S.chain.it[at.i].s]; if(!sc) return;
+  if(tr.edit===tr.play) tr.edit=sc.p[i]; tr.play=sc.p[i]; rt.queued=-1; rt.next=0; RT.scene=S.chain.it[at.i].s; RT.uiDirty=true;
+}
+const SKIP={on:false};
 function playBoundary(i,b,t,P){
   const tr=S.trs[i], rt=RT.trs[i], tps=tr.rate;
+  if(S.chain.on&&b%96===0) chainStep(i,b/96);
   if(rt.queued>=0&&((S.cfg.quant==='bar'&&b%96===0)||(S.cfg.quant==='end'&&rt.next===0))){
     if(tr.edit===tr.play) tr.edit=rt.queued;
     tr.play=rt.queued; rt.queued=-1; rt.next=0; RT.uiDirty=true;
@@ -1006,7 +1070,10 @@ function playBoundary(i,b,t,P){
   const stepNo=Math.round(b/tps), dur=tps*P, sw=(tr.swing-50)/50*dur, odd=(stepNo&1)===1;
   const tt=t+(odd?sw:0)+tr.off, len=odd?dur-sw:dur+sw;
   rt.hq.push({i:idx,t:tt}); if(rt.hq.length>6) rt.hq.shift();
-  playStep(i,pat.st[idx],tt,len);
+  const st=pat.st[idx], N=st.r||1;
+  if(st.on&&st.p<100&&Math.random()*100>=st.p) playStep(i,SKIP,tt,len);
+  else if(!st.on||N<2) playStep(i,st,tt,len);
+  else for(let j=0;j<N;j++) playStep(i,{on:true,d:st.d,c:st.c,a:st.a&&j===0,s:st.s&&j===N-1},tt+j*len/N,len/N);   /* accento sul primo colpo, slide dall'ultimo */
 }
 function playStep(i,s,t,len){
   const tr=S.trs[i], rt=RT.trs[i], port=RT.out[i], ch=tr.ch, held=rt.held;
@@ -1032,20 +1099,22 @@ function playStep(i,s,t,len){
 }
 
 /* ---- clock esterno ---- */
-function onMidi(e){
+function onMidi(e,port){
   const d=e.data; if(!d||!d.length) return;
-  const st=d[0]; if(st<0xF0) return;
-  if(S.cfg.src!=='ext') return;
-  const n=now(); let T=e.timeStamp;
+  const st=d[0], n=now(), io=port&&PIO(port);
+  if(io&&st!==0xFE){io.seen=n; if(st===0xF8) io.clk=n;}
+  if(st<0xF0||st===0xFE) return;
+  if(S.cfg.src!=='ext'||(port&&!clkFrom(port,st,n))) return;
+  let T=e.timeStamp;
   if(!(T>0)||T>n+1||n-T>150) T=n;
   switch(st){
     case 0xF8: clockTick(T); break;
-    case 0xFA: if(RT.forceInt) stopAll(); resetTransport(); RT.running=true; RT.uiDirty=true;
+    case 0xFA: if(RT.forceInt) stopAll(); resetTransport(); RT.running=true; RT.uiDirty=true; mlog('START da '+pName(port)); wakeOn();
       /* pre-roll: se il clock gira già, il primo step viene programmato sul tick 0 previsto */
       if(S.cfg.timing==='predict'){const c=RT.clk; if(c.n>=8&&now()-c.seen<c.P*3) schedTo(-1,2,c.phaseT,c.P);}
       break;
-    case 0xFB: if(!RT.forceInt){RT.running=true; RT.uiDirty=true;} break;
-    case 0xFC: if(RT.running&&!RT.forceInt) stopAll(); break;
+    case 0xFB: if(!RT.forceInt){RT.resume=true; RT.running=true; RT.uiDirty=true; mlog('CONTINUE da '+pName(port));} break;
+    case 0xFC: if(RT.running&&!RT.forceInt){stopAll(); mlog('STOP da '+pName(port));} break;
     case 0xF2: if(d.length>=3) spp(d[1]|(d[2]<<7)); break;
   }
 }
@@ -1061,22 +1130,34 @@ function clockTick(T){
   const c=RT.clk; c.seen=now(); c.free++;
   const idx=c.free, dt=T-c.lastT, fitted=c.buf.length>=8;
   let use=true;
-  if(c.lastT>0&&(dt>=160||dt<-1)){c.buf.length=0; c.bad=0;}
+  if(c.lastT>0&&(dt>=160||dt<-1)){
+    /* buco nel clock mentre suona (cavo mosso, porta riattaccata): i tick persi si contano dal tempo e si rientra a battuta giusta */
+    const P=c.PL||c.P;
+    if(dt>0&&dt<60000&&RT.running&&!RT.forceInt&&!RT.resume&&RT.tick>=0){const k=Math.round(dt/P)-1; if(k>0){skipTicks(k); mlog('Clock tornato dopo '+(dt/1000).toFixed(1)+' s: rientro a tempo');}}
+    c.buf.length=0; c.bad=0; c.i0=0;}
   else if(fitted&&dt<=2) use=false;
   else if(fitted&&Math.abs(T-(c.fa+c.P*idx))>c.P*0.5){
     c.bad++; use=false;
-    if(c.bad>=3){c.buf.length=0; c.bad=0; use=true;}
+    if(c.bad>=3){c.buf.length=0; c.bad=0; use=true; c.i0=0; c.PL=0;}
   }else c.bad=0;
   if(use){c.buf.push([idx,T]); if(c.buf.length>24) c.buf.shift(); c.lastT=T; if(c.buf.length>=3) clkFit(c);}
   c.phaseT=c.buf.length>=8?(c.fa+c.P*idx):(use?T:c.phaseT+c.P);
   c.n=c.buf.length;
-  RT.clkLost=false;
+  /* periodo medio su tempi lunghi: serve a contare i tick persi; riparte se il tempo si sposta */
+  if(use){if(!c.i0){c.i0=idx; c.t0=T;} else if(idx-c.i0>=48){const pl=(T-c.t0)/(idx-c.i0); if(Math.abs(pl-c.P)>c.P*.02){c.i0=idx; c.t0=T; c.PL=0;} else c.PL=pl;}}
+  RT.clkLost=false; RT.resume=false;
   if(RT.jsq.length) qPump();
   if(RT.running&&!RT.forceInt) advanceTick(c.phaseT,false);
 }
+function skipTicks(k){
+  for(let i=0;i<NT;i++) releaseTrack(i);
+  RT.tick+=k;
+  for(let i=0;i<NT;i++){const tr=S.trs[i], rt=RT.trs[i], tps=tr.rate, a=Math.floor(rt.lastSched/tps), b=Math.floor(RT.tick/tps);
+    if(b>a){rt.next=(rt.next+b-a)%tr.pats[tr.play].len; rt.lastSched=b*tps;}}
+}
 function spp(pos){
   for(let i=0;i<NT;i++) releaseTrack(i);
-  RT.tick=pos*6-1;
+  RT.tick=pos*6-1; RT.resume=true;
   for(let i=0;i<NT;i++){const tr=S.trs[i], rt=RT.trs[i], len=tr.pats[tr.play].len;
     rt.lastSched=RT.tick; rt.next=Math.ceil((RT.tick+1)/tr.rate)%len; rt.hq.length=0;}
   RT.uiDirty=true;
@@ -1109,10 +1190,11 @@ function intPump(){
 /* comandi per TeknoRack: il motore conta in millisecondi, si converte dal clock audio */
 window.__docLink={latency:DL_LAG(1,0,0,1,.025),app:"SQ-2",color:"#d7282f",
   prepare(){auInit();},
-  play(at){if(RT.running)stopAll(); if(!AU.on)toggleAudio(); RT.forceInt=S.cfg.src!=='int'; intStart(); wakeOn(); if(at)RT.intT0=now()+(at-AU.ac.currentTime)*1000;},
+  /* fuori dal rack la barra in basso (senza orario) si comporta come il tasto Play: segue l'Electribe se c'e' */
+  play(at){if(at===undefined&&!window.DAW){if(!RT.running)$('btnPlay').click(); return;} if(RT.running)stopAll(); if(!AU.on)toggleAudio(); RT.forceInt=S.cfg.src!=='int'; intStart(); wakeOn(); if(at)RT.intT0=now()+(at-AU.ac.currentTime)*1000;},
   stop(){if(RT.running)stopAll();},
-  setBpm(b){setBpm(b); $('rngBpm').value=S.cfg.bpm; $('vBpm').textContent=S.cfg.bpm;},
-  getBpm(){return S.cfg.bpm;},isPlaying(){return !!RT.running;},
+  setBpm(b){if(!window.DAW&&extLive()){toast('Il tempo lo comanda '+pName(RT.src)+'.'); return;} setBpm(b); $('rngBpm').value=S.cfg.bpm; $('vBpm').textContent=S.cfg.bpm;},
+  getBpm(){return !window.DAW&&extLive()?60000/(24*RT.clk.P):S.cfg.bpm;},isPlaying(){return !!RT.running;},
   align(t0,s){if(!RT.running||!AU.ac)return; const g=now()+(t0-AU.ac.currentTime)*1000,q=s*1000,x=g+Math.round((RT.intT0-g)/q)*q; if(Math.abs(x-RT.intT0)>4)RT.intT0=x;},
   setKey(r){setRoot(r);},playButton(){return $('btnPlay');}};
 function setBpm(v){
@@ -1133,7 +1215,7 @@ function previewNote(i,note,acc){
 function previewStep(i,s){const tr=S.trs[i]; previewNote(i,baseNote(tr)+pitchOf(s)+tr.tr,s.a);}
 function testNote(i){
   const tr=S.trs[i], port=RT.out[i];
-  if(!port){toast('Traccia '+tr.name+': nessuna uscita MIDI selezionata.'); return;}
+  if(!port){toast('Traccia '+tr.name+': nessuna uscita MIDI.'); return;}
   const note=clamp(baseNote(tr)+S.cfg.root+12,0,127), t=now();
   nOn(i,port,tr.ch,note,tr.acc,t); nOff(i,port,tr.ch,note,t+250);
 }
@@ -1149,38 +1231,161 @@ function panic(){
 /* ================= MIDI access ================= */
 function listIn(){return RT.acc?Array.from(RT.acc.inputs.values()):[];}
 function listOut(){return RT.acc?Array.from(RT.acc.outputs.values()):[];}
-function findPort(list,sel){
-  if(!sel||(!sel.id&&!sel.name)) return null;
-  let p=list.find(x=>x.id===sel.id&&x.state!=='disconnected');
-  if(!p&&sel.name) p=list.find(x=>x.name===sel.name&&x.state!=='disconnected');
-  return p||null;
+/* registro degli eventi: si copia da SETUP quando qualcosa non va */
+function mlog(m){const d=new Date(), z=(n,k)=>String(n).padStart(k||2,'0'); RT.log.push(z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds())+'.'+z(d.getMilliseconds(),3)+'  '+m); if(RT.log.length>120) RT.log.shift(); RT.logDirty=true;}
+const pio=new WeakMap();
+function PIO(p){let x=pio.get(p); if(!x){x={seen:-1e9,clk:-1e9}; pio.set(p,x);} return x;}
+function pName(p){return p?(p.name||p.manufacturer||'dispositivo senza nome'):'?';}
+function extLive(){return S.cfg.src==='ext'&&!RT.forceInt&&now()-RT.clk.seen<400;}
+/* chi e' chi, dal nome USB. I nomi generici non danno ruolo: li decide l'esclusione o la scelta a mano. */
+const RX_CLK=/electribe|e2s\b|hacktribe/i, RX_TRK=[/\btd-?\s?3/i,/\bb1\b|donner|essential/i], RX_SKIP=/electribe|e2s\b|hacktribe|\bkorg\b|\btr-?\d|\broland\b|peripheral|through/i;
+function full(p){return (p.name||'')+' '+(p.manufacturer||'');}
+function normName(n){return String(n||'').toLowerCase().replace(/\b(midi|port|usb|in|out)\b/g,' ').replace(/[^a-z0-9]+/g,' ').replace(/\s\d{1,2}$/,'').trim();}
+function meta(list){const c={}; return list.filter(p=>p.state!=='disconnected').map(p=>{const k=(p.name||'')+'|'+(p.manufacturer||''), ix=c[k]=(k in c)?c[k]+1:0; return {p:p,name:p.name||'',mf:p.manufacturer||'',ix:ix};});}
+function selOf(m,pick){return {name:m.name||m.mf,mf:m.mf,ix:m.ix,pick:!!pick};}
+function matchPort(ms,sel,free){
+  if(!sel||!sel.name) return null;
+  const nm=m=>(m.name||m.mf)===sel.name, mf=m=>!sel.mf||m.mf===sel.mf, nn=normName(sel.name);
+  return ms.find(m=>nm(m)&&mf(m)&&m.ix===sel.ix)||ms.find(m=>nm(m)&&free(m))||(nn.length>1&&ms.find(m=>normName(m.name||m.mf)===nn&&free(m)))||null;
+}
+/* Assegna le uscite: 1) la porta ricordata, 2) il nome riconosciuto, 3) l'unica rimasta. Il resto finisce nel riquadro "a chi lo assegno?" */
+function resolveOut(){
+  const ms=meta(listOut()), got=[null,null], free=m=>got.indexOf(m)<0;
+  /* le versioni fino alla 1.5 potevano salvare la macchina sbagliata: se non l'hai scelta a mano, un nome che appartiene ad altri si scarta */
+  S.trs.forEach((t,i)=>{const o=t.out; if(o.name&&!o.pick&&(RX_SKIP.test(o.name+' '+o.mf)||RX_TRK[1-i].test(o.name))){t.out=portSel(); dirty();}});
+  for(let i=0;i<NT;i++) got[i]=matchPort(ms,S.trs[i].out,free);
+  for(let i=0;i<NT;i++){const o=S.trs[i].out; if(got[i]||(o.pick&&!o.name)) continue;
+    const m=ms.find(x=>free(x)&&RX_TRK[i].test(full(x.p))); if(m){got[i]=m; if(!o.name){S.trs[i].out=selOf(m); dirty();}}}
+  const unk=ms.filter(m=>free(m)&&!RX_SKIP.test(full(m.p))&&!RX_TRK.some(r=>r.test(full(m.p)))&&S.cfg.ign.indexOf(m.name)<0);
+  const need=[0,1].filter(i=>!got[i]&&!S.trs[i].out.name&&!S.trs[i].out.pick);
+  if(need.length===1&&unk.length===1&&got[1-need[0]]){const i=need[0], m=unk.pop(); got[i]=m; S.trs[i].out=selOf(m); dirty(); mlog(pName(m.p)+' assegnato a '+S.trs[i].name+' per esclusione'); toast(pName(m.p)+' → '+S.trs[i].name);}
+  RT.unk=[0,1].some(i=>!got[i])?unk:[];
+  return got.map(m=>m?m.p:null);
+}
+/* Clock: in AUTO si ascoltano tutte le porte e comanda chi manda il clock; a parita' vince l'Electribe. */
+function clkRank(p){const f=full(p); return RX_CLK.test(f)?3:RX_TRK.some(r=>r.test(f))?1:2;}
+function clkFrom(p,st,n){
+  if(S.cfg.inp.pick&&S.cfg.inp.name) return p===RT.inp;
+  if(p===RT.src){if(st===0xF8) RT.srcSeen=n; return true;}
+  const alive=RT.src&&n-RT.srcSeen<500;
+  if(st===0xF8||st===0xFA||st===0xFB){
+    if(alive&&clkRank(p)<=clkRank(RT.src)) return false;
+    if(RT.src&&alive){RT.clk.buf.length=0; RT.clk.lastT=0; RT.clk.i0=0;}
+    RT.src=p; RT.srcSeen=n; RT.inp=p; mlog('Clock agganciato: '+pName(p)); RT.stDirty=true; return true;
+  }
+  return !alive;
 }
 function refreshPorts(){
-  const outs=listOut();
-  for(let i=0;i<NT;i++){const p=findPort(outs,S.trs[i].out); if(RT.out[i]&&RT.out[i]!==p) releaseTrack(i); RT.out[i]=p;}
-  const ins=listIn(), p=findPort(ins,S.cfg.inp);
-  ins.forEach(x=>{if(x!==p&&x.onmidimessage===onMidi) x.onmidimessage=null;});
-  if(p&&p.onmidimessage!==onMidi) p.onmidimessage=onMidi;
-  RT.inp=p;
+  const outs=resolveOut();
+  for(let i=0;i<NT;i++){const p=outs[i], old=RT.out[i]; if(p===old) continue;
+    if(old){const n=now(); for(const e of RT.trs[i].snd.values()) if(e.off>n-150) RT.stuck[i].push([e.ch,e.note]); qCancelOns(i); releaseTrack(i); RT.trs[i].snd.clear();}
+    RT.out[i]=p;
+    if(p){mlog(S.trs[i].name+' → '+pName(p)+' (canale '+(S.trs[i].ch+1)+')'); wakePort(i,p);} else mlog(S.trs[i].name+': uscita persa');
+  }
+  const ins=listIn(); ins.forEach(p=>{if(!p.__sq){p.__sq=e=>onMidi(e,p);} if(p.onmidimessage!==p.__sq) p.onmidimessage=p.__sq;});
+  if(RT.src&&ins.indexOf(RT.src)<0){mlog('Clock perso: '+pName(RT.src)+' scollegato'); RT.src=null;}
+  const c=S.cfg.inp, m=matchPort(meta(ins),c,()=>true);
+  RT.inp=c.pick&&c.name?(m&&m.p):(RT.src||(m&&m.p)||ins.find(p=>clkRank(p)===3)||null);
+  if(c.pick&&c.name) RT.src=RT.inp;
 }
-function autoPick(){
-  const ins=listIn().filter(x=>x.state!=='disconnected'), outs=listOut().filter(x=>x.state!=='disconnected');
-  if(!S.cfg.inp.id&&!S.cfg.inp.name){const p=ins.find(x=>/electribe|e2s/i.test(x.name)); if(p){S.cfg.inp={id:p.id,name:p.name};dirty();}}
-  const re=[/td-?3/i,/\bb1\b|donner|essential/i];
-  for(let i=0;i<NT;i++){const t=S.trs[i]; if(!t.out.id&&!t.out.name){const p=outs.find(x=>re[i].test(x.name)); if(p){t.out={id:p.id,name:p.name};dirty();}}}
-}
+/* apre subito la porta (cosi' la prima nota non arriva in ritardo) e spegne le note rimaste appese quando si e' staccato il cavo */
+function wakePort(i,p){try{const o=p.open&&p.open(); if(o&&o.catch) o.catch(()=>{}); p.send([0xB0|S.trs[i].ch,123,0]); RT.stuck[i].forEach(x=>p.send([0x80|x[0],x[1],0]));}catch(e){} RT.stuck[i]=[];}
+function portSig(){return listIn().concat(listOut()).map(p=>p.type+p.id+p.state).join();}
 let portTm=0;
-function onPortsChange(){clearTimeout(portTm); portTm=setTimeout(()=>{autoPick(); refreshPorts(); fillPortSelects(); updRack(); updStatus();},120);}
+function syncPorts(why){
+  RT.sig=portSig(); const nw=listIn().concat(listOut()).filter(p=>p.state!=='disconnected').map(p=>(p.type==='input'?'IN ':'OUT ')+pName(p)).join(', ');
+  if(nw!==RT.names){RT.names=nw; mlog('Porte'+(why?' ('+why+')':'')+': '+(nw||'nessuna'));}
+  refreshPorts(); fillPortSelects(); updRack(); updStatus(); renderDevs();
+}
+function onPortsChange(){clearTimeout(portTm); portTm=setTimeout(()=>syncPorts('collegamento'),90);}
+/* rete di sicurezza: se Chrome perde un avviso di collegamento, il confronto periodico lo recupera */
+setInterval(()=>{if(RT.acc&&portSig()!==RT.sig) syncPorts('controllo');},1500);
+const IS_WV=/; wv\)|FBAN|FBAV|Instagram/i.test(navigator.userAgent), IN_FRAME=(()=>{try{return window.top!==window&&!window.DAW;}catch(e){return true;}})();
 async function initMidi(){
+  if(RT.busy) return;
   RT.midiErr='';
-  if(!window.isSecureContext){RT.midiErr='Web MIDI richiede HTTPS: apri l\'app da GitHub Pages (o localhost), non da file locale.'; updStatus(); return;}
-  if(!navigator.requestMIDIAccess){RT.midiErr='Questo browser non ha Web MIDI: usa Chrome per Android.'; updStatus(); return;}
+  if(!window.isSecureContext){RT.midiErr='Il MIDI funziona solo da un indirizzo https: apri l\'app dal sito, non dal file salvato.'; updStatus(); return;}
+  if(!navigator.requestMIDIAccess){RT.midiErr='Questo browser non ha il MIDI: usa Chrome per Android.'; updStatus(); return;}
+  if(IS_WV){RT.midiErr='Sei nel browser interno di un\'altra app, che non vede l\'USB. Apri questa pagina in Chrome (menu ⋮ → Apri in Chrome).'; updStatus(); return;}
+  RT.busy=true; RT.slow=0; updStatus();
+  const tm=setTimeout(()=>{RT.slow=1; mlog('Nessuna risposta dal MIDI di Android dopo 6 s'); updStatus();},6000);
   try{
     const acc=await navigator.requestMIDIAccess({sysex:false});
-    RT.acc=acc; acc.onstatechange=onPortsChange;
-    autoPick(); refreshPorts(); fillPortSelects(); updRack();
-  }catch(e){RT.midiErr='Accesso MIDI negato ('+((e&&e.name)||'errore')+'). Consenti "Dispositivi MIDI" nelle impostazioni sito di Chrome e riprova.';}
-  updStatus();
+    /* il vecchio accesso va staccato, altrimenti ogni clock arriva due volte e si suona a velocita' doppia */
+    if(RT.acc&&RT.acc!==acc){RT.acc.onstatechange=null; listIn().forEach(p=>{p.onmidimessage=null;}); RT.src=null;}
+    RT.acc=acc; acc.onstatechange=onPortsChange; mlog('MIDI attivo'); syncPorts();
+  }catch(e){const n=(e&&e.name)||'errore'; mlog('Accesso MIDI negato: '+n);
+    RT.midiErr=IN_FRAME?'Questa pagina e\' dentro un riquadro e il MIDI e\' bloccato: aprila a schermo intero dal suo indirizzo.':'Permesso MIDI negato ('+n+'). In Chrome tocca l\'icona a sinistra dell\'indirizzo → Autorizzazioni → Dispositivi MIDI → Consenti.';}
+  clearTimeout(tm); RT.busy=false; RT.slow=0; updStatus(); renderDevs();
+}
+/* Chiedere di nuovo l'accesso non fa ricontrollare l'USB: Chrome risponde con l'elenco che ha gia'.
+   La ricerca vera avviene solo ricaricando la pagina; al ritorno si riapre da sola dove eri. */
+function rescan(){stopAll(); saveNow(); mlog('Ricerca completa'); try{sessionStorage.setItem('sq2.scan',JSON.stringify({log:RT.log.slice(-60)}));}catch(e){} location.reload();}
+
+/* ---- pannello dispositivi ---- */
+function devList(){
+  const g=new Map(), add=(m,k)=>{const id=m.name+'|'+m.mf+'|'+m.ix; if(!g.has(id)) g.set(id,{name:pName(m.p),mf:m.mf,ix:m.ix,in:null,out:null}); g.get(id)[k]=m.p;};
+  meta(listIn()).forEach(m=>add(m,'in')); meta(listOut()).forEach(m=>add(m,'out')); return Array.from(g.values());
+}
+function renderDevs(){
+  const box=$('devs'); if(!box||$('mSetup').classList.contains('hidden')) return;
+  const L=devList(); box.innerHTML=''; RT.devEls=[];
+  L.forEach(d=>{
+    const e=document.createElement('div'); e.className='dev';
+    const role=[]; if(d.in&&d.in===(RT.src||RT.inp)&&S.cfg.src==='ext') role.push('CLOCK'); for(let i=0;i<NT;i++) if(d.out&&RT.out[i]===d.out) role.push(S.trs[i].name+' CH'+(S.trs[i].ch+1));
+    e.innerHTML='<i class="oled"></i><div class="dn"><b>'+escHtml(d.name)+(d.ix?' ('+(d.ix+1)+')':'')+'</b><span></span></div>';
+    const inf=e.querySelector('span'); inf.textContent=[d.mf&&d.mf!==d.name?d.mf:'',(d.in?'IN':'')+(d.in&&d.out?' + ':'')+(d.out?'OUT':''),role.join(', ')||'libero'].filter(Boolean).join(' · ');
+    if(d.out){const r=document.createElement('div'); r.className='db'; for(let i=0;i<NT;i++){const b=document.createElement('button'); b.className='btn'+(RT.out[i]===d.out?' on':''); b.textContent=S.trs[i].name; b.setAttribute('aria-label','Assegna '+d.name+' a '+S.trs[i].name); b.addEventListener('click',()=>assign(i,d.out)); r.appendChild(b);} e.appendChild(r);}
+    box.appendChild(e); RT.devEls.push({d:d,led:e.querySelector('.oled'),on:false});
+  });
+  if(!L.length) box.innerHTML='<p class="hint">'+(RT.acc?'Android non vede nessuna macchina. Controlla nell\'ordine: OTG attivo, hub alimentato, macchine accese, cavi dati e non solo ricarica. Poi premi RICERCA COMPLETA.':'Collega il MIDI per vedere le macchine.')+'</p>';
+  renderDiag();
+}
+function assign(i,p){
+  const m=meta(listOut()).find(x=>x.p===p); if(!m) return;
+  S.trs[i].out=selOf(m,true); S.cfg.ign=S.cfg.ign.filter(n=>n!==m.name); dirty(); syncPorts(); testNote(i); toast(pName(p)+' → '+S.trs[i].name);
+}
+function renderDiag(){
+  const el=$('diag'); if(!el) return; const n=now(), ni=meta(listIn()).length, no=meta(listOut()).length, ck=n-RT.clk.seen<600;
+  const row=(ok,t,h)=>'<li class="'+(ok?'ok':'ko')+'"><b>'+t+'</b>'+(ok||!h?'':' '+h)+'</li>';
+  const h=row(window.isSecureContext&&!!navigator.requestMIDIAccess&&!IS_WV,'Browser adatto','Serve Chrome per Android, da indirizzo https.')+
+    row(!!RT.acc,'Permesso MIDI','Premi CONNETTI MIDI e consenti.')+
+    row(ni+no>0,'Macchine viste: '+devList().length,'Attiva l\'OTG e controlla hub e cavi.')+
+    row(!!RT.out[0],S.trs[0].name+(RT.out[0]?' su '+escHtml(pName(RT.out[0])):' assente'),'Accendila o assegnala qui sotto.')+
+    row(!!RT.out[1],S.trs[1].name+(RT.out[1]?' su '+escHtml(pName(RT.out[1])):' assente'),'Accendilo o assegnalo qui sotto.')+
+    (S.cfg.src==='ext'?row(ck,'Clock in arrivo'+(ck?' da '+escHtml(pName(RT.src||RT.inp))+' a '+(60000/(24*RT.clk.P)).toFixed(1):''),'Sull\'Electribe: Global → Clock Mode su Internal, poi premi play.'):'');
+  if(h!==RT.diag){RT.diag=h; el.innerHTML=h;}
+}
+function copyLog(){
+  const t='SQ-2 ACIDPILOT '+VER+'\n'+navigator.userAgent+'\nMIDI: '+(RT.acc?'attivo':RT.midiErr||'non collegato')+'\nPorte: '+(RT.names||'nessuna')+'\nClock: '+S.cfg.src+' '+pName(RT.src||RT.inp)+'\n'+S.trs.map((t,i)=>t.name+': '+(RT.out[i]?pName(RT.out[i]):'assente')+' CH'+(t.ch+1)).join('\n')+'\n\n'+RT.log.join('\n');
+  const ok=()=>toast('Registro copiato: incollalo in chat.');
+  try{navigator.clipboard.writeText(t).then(ok,()=>{$('logBox').classList.remove('hidden'); toast('Copia bloccata: seleziona il testo a mano.');});}catch(e){$('logBox').classList.remove('hidden');}
+}
+/* riquadro in prima pagina per le macchine con un nome che l'app non conosce */
+function renderUnk(){
+  const el=$('unk'), m=RT.unk[0], k=m?m.name+m.ix+S.trs[0].name+S.trs[1].name+!RT.out[0]+!RT.out[1]:''; if(el.dataset.k===k) return; el.dataset.k=k;
+  el.classList.toggle('hidden',!m); el.innerHTML=''; if(!m) return;
+  const t=document.createElement('p'); t.innerHTML='Trovata una macchina: <b>'+escHtml(pName(m.p))+'</b>. Quale è?'; el.appendChild(t);
+  const r=document.createElement('div'); r.className='db'; el.appendChild(r);
+  const add=(x,f)=>{const b=document.createElement('button'); b.className='btn'; b.textContent=x; b.addEventListener('click',f); r.appendChild(b);};
+  for(let i=0;i<NT;i++) if(!RT.out[i]) add(S.trs[i].name,()=>assign(i,m.p));
+  add('SUONA',()=>{const n=clamp(baseNote(S.trs[0])+S.cfg.root+12,0,127); for(let c=0;c<16;c++){try{m.p.send([0x90|c,n,110]); m.p.send([0x80|c,n,0],now()+260);}catch(e){}}});
+  add('IGNORA',()=>{S.cfg.ign.push(m.name); dirty(); syncPorts();});
+}
+
+/* ---- trova canale: una nota su ogni canale, da 1 a 16; quando la macchina suona si preme SENTITA ---- */
+function scanStop(){if(RT.scan){clearInterval(RT.scan.tm); RT.scan=null;} $('scanBox').classList.add('hidden');}
+function scanStart(i){
+  const p=RT.out[i]; scanStop(); if(!p){toast(S.trs[i].name+': prima assegna una uscita.'); return;}
+  if(RT.running) stopAll();
+  const n=clamp(baseNote(S.trs[i])+S.cfg.root+12,0,127), sc=RT.scan={i:i,c:-1,tm:0,h:[]};
+  const go=()=>{sc.c++; if(sc.c>15){scanStop(); toast('Finiti i 16 canali. Se non suona mai, controlla volume e cavo.'); return;}
+    sc.h.push([now(),sc.c]); $('scanCh').textContent=String(sc.c+1); try{p.send([0x90|sc.c,n,127]); p.send([0x80|sc.c,n,0],now()+300);}catch(e){}};
+  $('scanTx').textContent=S.trs[i].name+' su '+pName(p); $('scanBox').classList.remove('hidden'); go(); sc.tm=setInterval(go,900);
+}
+function scanHit(){
+  const sc=RT.scan; if(!sc) return; const lim=now()-180; let c=sc.c; for(const x of sc.h) if(x[0]<=lim) c=x[1];   /* 180 ms: il tempo di sentire e premere */
+  scanStop(); S.trs[sc.i].ch=c; dirty(); fillPortSelects(); updRack(); updStatus(); renderDevs(); testNote(sc.i); mlog(S.trs[sc.i].name+': canale trovato '+(c+1)); toast(S.trs[sc.i].name+' risponde sul canale '+(c+1));
 }
 
 /* ================= UI ================= */
@@ -1196,16 +1401,20 @@ function updStatus(){
   const b=$('banner'); let msg='', kind='';
   const same=RT.out[0]&&RT.out[0]===RT.out[1]&&S.trs[0].ch===S.trs[1].ch;
   if(RT.midiErr){msg=RT.midiErr; kind='err';}
+  else if(RT.slow){msg='Android non risponde. Se vedi la richiesta di permesso, consenti. Altrimenti tocca qui: ricarico e cerco da capo.'; kind='scan';}
+  else if(RT.busy){msg='Cerco le macchine…'; kind='wait';}
   else if(!RT.acc){msg='TOCCA QUI PER COLLEGARE IL MIDI'; kind='cta';}
-  else if(S.cfg.src==='ext'&&!RT.inp){msg='Nessun ingresso clock: collega l\'Electribe o scegli la porta in SETUP (oppure usa il clock INTERNO).'; kind='info';}
-  else if(!RT.out[0]&&!RT.out[1]){msg='Nessuna uscita MIDI: collega TD-3 e B1 o assegnale in SETUP.'; kind='info';}
+  else if(!meta(listIn()).length&&!meta(listOut()).length){msg='Nessuna macchina collegata. Attiva l\'OTG, controlla hub e cavi, poi tocca qui per cercare da capo.'; kind='scan';}
+  else if(S.cfg.src==='ext'&&!RT.inp&&!listIn().length){msg='Nessuna macchina può mandare il clock: collega l\'Electribe, o usa il clock INTERNO in SETUP.'; kind='info';}
+  else if(!RT.out[0]&&!RT.out[1]&&!RT.unk.length){msg='Nessuna uscita MIDI: collega TD-3 e B1 o assegnale in SETUP.'; kind='info';}
   else if(same){msg='Attenzione: le due tracce usano la stessa porta e lo stesso canale. Cambia canale in SETUP.'; kind='info';}
   RT.bannerKind=kind;
-  b.textContent=msg; b.className='banner '+kind+(msg?'':' hidden');
+  b.textContent=msg; b.className='banner '+(kind==='scan'||kind==='wait'?'info':kind)+(msg?'':' hidden'); renderUnk();
   const ms=$('midiStat');
   if(RT.acc){const ni=listIn().filter(x=>x.state!=='disconnected').length, no=listOut().filter(x=>x.state!=='disconnected').length;
-    ms.textContent='MIDI attivo · '+ni+' ingressi · '+no+' uscite'; ms.className='midist ok'; $('btnMidi').textContent='RILEGGI PORTE';}
+    ms.textContent='MIDI attivo · '+ni+(ni===1?' ingresso · ':' ingressi · ')+no+(no===1?' uscita':' uscite'); ms.className='midist ok';}
   else{ms.textContent=RT.midiErr||'MIDI non collegato.'; ms.className='midist'+(RT.midiErr?' bad':'');}
+  $('btnMidi').classList.toggle('hidden',!!RT.acc); $('btnMidi').textContent=RT.busy?'ATTENDI…':'CONNETTI MIDI';
 }
 
 /* ---- rack ---- */
@@ -1261,7 +1470,9 @@ function drawRoll(i){
     const s=p.st[k]; if(!s.on) continue;
     const y=yOf(pitchOf(s)), x=k*cw+1.5*dpr, w=s.s?cw:Math.max(2*dpr,cw*0.72-1.5*dpr);
     ctx.fillStyle=tr.mute?'#3d3d43':(s.a?'#ff2a2a':(k===idx?'#ffffff':'#c9c9cf'));
-    ctx.fillRect(x,y,w,nh);
+    if(s.p<100) ctx.globalAlpha=.55;
+    if(s.r>1){const q=w/s.r; for(let j=0;j<s.r;j++) ctx.fillRect(x+j*q,y,Math.max(dpr,q-dpr),nh);} else ctx.fillRect(x,y,w,nh);
+    ctx.globalAlpha=1;
     if(s.s&&!tr.mute){const nx=p.st[(k+1)%L]; if(nx.on&&k+1<L){const y2=yOf(pitchOf(nx)); ctx.strokeStyle='rgba(255,255,255,.75)'; ctx.lineWidth=1.2*dpr;
       ctx.beginPath(); ctx.moveTo(x+w-dpr,y+nh/2); ctx.lineTo((k+1)*cw+1.5*dpr,y2+nh/2); ctx.stroke();}}
   }
@@ -1272,7 +1483,7 @@ function updRack(){
     const t=S.trs[i], e=RT.rackEls[i], rt=RT.trs[i], p=RT.out[i];
     e.root.classList.toggle('sel',S.sel===i); e.root.classList.toggle('muted',t.mute);
     e.name.textContent=t.name;
-    e.port.textContent='CH'+(t.ch+1)+' · '+(p?p.name:(t.out.name?'ASSENTE: '+t.out.name:'NESSUNA USCITA'));
+    e.port.textContent='CH'+(t.ch+1)+' · '+(p?pName(p):(t.out.name?'ASSENTE: '+t.out.name:'NESSUNA USCITA'));
     e.port.classList.toggle('warn',!p);
     e.pn.textContent='P'+(t.play+1);
     e.q.textContent=rt.queued>=0?' →P'+(rt.queued+1):'';
@@ -1312,7 +1523,8 @@ function buildScenes(){
 }
 function updScenes(){
   RT.scnEls.forEach((b,k)=>{b.classList.toggle('has',!!S.scn[k]); b.classList.toggle('act',RT.scene===k); b.classList.toggle('arm',RT.storeArm);});
-  $('btnStore').classList.toggle('on',RT.storeArm);
+  $('btnStore').classList.toggle('on',RT.storeArm); $('btnChain').classList.toggle('on',S.chain.on);
+  if(!$('mChain').classList.contains('hidden')) renderChain();
   const sc=RT.scene>=0&&S.scn[RT.scene]; $('scnInf').innerHTML=sc?('<b>S'+(RT.scene+1)+'</b> · '+S.scn[RT.scene].p.map((x,i)=>escHtml(S.trs[i].name)+' P'+(x+1)).join(' · ')):'';
 }
 function setPlay(i,k){
@@ -1328,6 +1540,32 @@ function scnTap(k){
   const sc=S.scn[k]; if(!sc){toast('Scena vuota: premi STORE e poi la scena.'); return;}
   for(let i=0;i<NT;i++){setPlay(i,sc.p[i]); S.trs[i].edit=sc.p[i];}
   RT.scene=k; RT.selStep=clamp(RT.selStep,0,editPat().len-1); RT.page=Math.floor(RT.selStep/16); syncKbOct(); dirty(); renderEditor(); updRack(); updScenes();
+}
+
+/* ---- catena ---- */
+function openChain(){
+  if(!S.chain.it.length){for(let k=0;k<NS;k++) if(S.scn[k]) S.chain.it.push({s:k,b:4}); dirty();}
+  renderChain(); openModal('mChain');
+}
+function renderChain(){
+  const c=S.chain, L=$('chList'); segSet('segChain',c.on?1:0); segSet('segLoop',c.loop?1:0); L.innerHTML='';
+  c.it.forEach((x,k)=>{
+    const e=document.createElement('div'); e.className='chi'+(c.on&&RT.running&&RT.chPos&&RT.chPos.i===k?' now':'');
+    e.innerHTML='<i>'+(k+1)+'</i><div class="oct"><button class="btn" aria-label="Scena precedente">◀</button><span>S'+(x.s+1)+(S.scn[x.s]?'':' vuota')+'</span><button class="btn" aria-label="Scena successiva">▶</button></div>'+
+      '<div class="oct"><button class="btn" aria-label="Meno battute">−</button><span>'+x.b+' batt.</span><button class="btn" aria-label="Più battute">+</button></div><button class="btn" aria-label="Togli">✕</button>';
+    const b=e.querySelectorAll('button'), on=(j,f)=>b[j].addEventListener('click',()=>{f(); dirty(); renderChain(); updScenes();});
+    on(0,()=>{x.s=mod(x.s-1,NS);}); on(1,()=>{x.s=mod(x.s+1,NS);}); on(2,()=>{x.b=x.b>8?x.b-4:Math.max(1,x.b-1);}); on(3,()=>{x.b=x.b>=8?Math.min(64,x.b+4):x.b+1;}); on(4,()=>{c.it.splice(k,1);});
+    L.appendChild(e);
+  });
+  const tot=c.it.reduce((a,x)=>a+x.b,0), P=extLive()?RT.clk.P:intP();
+  $('chInf').textContent=tot?tot+' battute, '+Math.floor(tot*96*P/60000)+':'+String(Math.round(tot*96*P/1000)%60).padStart(2,'0')+' al tempo attuale. Parte dalla prima parte a ogni play.':'Aggiungi una parte: ogni parte è una scena suonata per un certo numero di battute.';
+  $('chAdd').classList.toggle('dim',c.it.length>=16);
+}
+function bindChain(){
+  $('btnChain').addEventListener('click',openChain);
+  segBind('segChain',v=>{S.chain.on=v==='1'; RT.trs.forEach(r=>{r.ci=-1;}); dirty(); renderChain(); updScenes(); if(S.chain.on&&RT.running) toast('Catena attiva dalla prossima battuta.');});
+  segBind('segLoop',v=>{S.chain.loop=v==='1'; dirty(); renderChain();});
+  $('chAdd').addEventListener('click',()=>{const it=S.chain.it, l=it[it.length-1]; if(it.length<16) it.push({s:l?mod(l.s+1,NS):0,b:l?l.b:4}); dirty(); renderChain();});
 }
 
 /* ---- pattern ---- */
@@ -1358,9 +1596,9 @@ function buildGrid(){
   const g=$('grid'); g.innerHTML=''; RT.stEls=[];
   for(let j=0;j<16;j++){
     const b=document.createElement('button'); b.className='st'+(j%4===0?' bt':'');
-    b.innerHTML='<span class="no"><span class="n"></span><span class="dg"></span></span><span class="nt"></span><span class="fx"><b class="a">A</b><b class="s">S</b></span><i class="pb"></i>';
+    b.innerHTML='<span class="no"><span class="n"></span><span class="dg"></span></span><span class="nt"></span><i class="rp" style="font-style:normal"></i><span class="fx"><b class="a">A</b><b class="s">S</b></span><i class="pb"></i>';
     b.addEventListener('click',()=>stepTap(j));
-    g.appendChild(b); RT.stEls.push({el:b,no:b.querySelector('.n'),dg:b.querySelector('.dg'),nt:b.querySelector('.nt'),pb:b.querySelector('.pb')});
+    g.appendChild(b); RT.stEls.push({el:b,no:b.querySelector('.n'),dg:b.querySelector('.dg'),nt:b.querySelector('.nt'),pb:b.querySelector('.pb'),rp:b.querySelector('.rp')});
   }
 }
 function stepTap(j){
@@ -1378,7 +1616,7 @@ function renderGrid(){
     el.classList.toggle('out',!inLen); el.classList.toggle('on',on);
     el.classList.toggle('acc',on&&s.a); el.classList.toggle('sld',on&&s.s);
     el.classList.toggle('sel',k===RT.selStep); el.classList.remove('ph');
-    o.no.textContent=String(k+1);
+    o.no.textContent=String(k+1); o.rp.textContent=on&&s.r>1?'×'+s.r:''; el.classList.toggle('prb',on&&s.p<100);
     if(on){const P=pitchOf(s); o.nt.textContent=noteName(base+P); o.dg.textContent=degLabel(s); o.dg.classList.toggle('chr',s.c!==0);
       o.pb.style.height=Math.round(8+(P-rg[0])/(rg[1]-rg[0])*38)+'px';}
     else{o.nt.textContent='·'; o.dg.textContent=''; o.pb.style.height='0';}
@@ -1388,7 +1626,7 @@ function renderGrid(){
   $('tPage').textContent='PG'+(RT.page+1); $('tPage').classList.toggle('dim',p.len<=16);
   const s=curStep();
   $('patInf').innerHTML='<b>'+escHtml(t.name)+' P'+(t.edit+1)+'</b> · STEP '+String(RT.selStep+1).padStart(2,'0')+' '+
-    (s.on?noteName(base+pitchOf(s))+' ('+degLabel(s)+')'+(s.a?' ACC':'')+(s.s?' SLD':''):'PAUSA');
+    (s.on?noteName(base+pitchOf(s))+' ('+degLabel(s)+')'+(s.a?' ACC':'')+(s.s?' SLD':'')+(s.r>1?' ×'+s.r:'')+(s.p<100?' '+s.p+'%':''):'PAUSA');
 }
 function updPlayhead(){
   const t=curTr(), rt=RT.trs[S.sel]; let el=null;
@@ -1460,6 +1698,7 @@ function renderSEdit(){
   const s=curStep(), t=curTr();
   $('bRest').classList.toggle('on',!s.on); $('bAcc').classList.toggle('on',s.a); $('bSld').classList.toggle('on',s.s);
   $('bRec').classList.toggle('on',RT.rec);
+  $('vRat').textContent='COLPI ×'+s.r; $('vRat').classList.toggle('mod',s.r>1); $('vPrb').textContent='PROB '+s.p+'%'; $('vPrb').classList.toggle('mod',s.p<100);
   $('vOct').textContent=kbMode()==='scale'?(NN[S.cfg.root]+(t.oct+RT.kbOct)):('C'+(t.oct+RT.kbOct));
 }
 function renderEditor(){renderGrid(); renderSEdit(); renderKb(); updPads(); RT.rollDirty=true;}
@@ -1505,6 +1744,8 @@ function bindTools(){
   $('bAcc').addEventListener('click',()=>{snapUndo(); const s=curStep(); s.a=!s.a; if(s.a) s.on=true; dirty(); renderEditor();});
   $('bSld').addEventListener('click',()=>{snapUndo(); const s=curStep(); s.s=!s.s; if(s.s) s.on=true; dirty(); renderEditor();});
   $('bRec').addEventListener('click',()=>{RT.rec=!RT.rec; renderSEdit();});
+  const fx=(id,k,d,a,b)=>$(id).addEventListener('click',()=>{const s=curStep(), v=clamp(s[k]+d,a,b); if(v===s[k]&&s.on) return; snapUndo(); s[k]=v; s.on=true; dirty(); renderEditor();});
+  fx('bRDn','r',-1,1,4); fx('bRUp','r',1,1,4); fx('bPDn','p',-10,10,100); fx('bPUp','p',10,10,100);
   $('bOctDn').addEventListener('click',()=>octShift(-1));
   $('bOctUp').addEventListener('click',()=>octShift(1));
 }
@@ -1563,31 +1804,34 @@ function loadPreset(ix){
 
 /* ---- modali ---- */
 function openModal(id){$(id).classList.remove('hidden');}
-function closeModal(id){$(id).classList.add('hidden');}
+function closeModal(id){$(id).classList.add('hidden'); if(id==='mSetup') scanStop();}
 function bindModals(){
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
-  ['mSetup','mTrack','mPreset'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.id===id) closeModal(id);}));
+  ['mSetup','mTrack','mPreset','mChain'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.id===id) closeModal(id);}));
 }
 function segSet(id,val){$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===String(val)));}
 function segBind(id,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button'); if(b&&b.dataset.v!==undefined) fn(b.dataset.v);});}
 function escHtml(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
-function fillSelect(sel,list,cur,missing){
-  let h='<option value="">— nessuna —</option>'; let found=false;
-  list.forEach(p=>{const s=cur&&p===cur; if(s) found=true; h+='<option value="'+escHtml(p.id)+'"'+(s?' selected':'')+'>'+escHtml(p.name||p.id)+'</option>';});
-  if(!found&&missing&&missing.name) h+='<option value="__miss" selected>(assente) '+escHtml(missing.name)+'</option>';
+function fillSelect(sel,list,cur,saved,first){
+  let h='<option value="">'+first+'</option>', found=false;
+  list.forEach(m=>{const s=!!cur&&m.p===cur; if(s) found=true; h+='<option value="'+escHtml(m.p.id)+'"'+(s?' selected':'')+'>'+escHtml(pName(m.p))+(list.some(x=>x!==m&&x.name===m.name)?' ('+(m.ix+1)+')':'')+'</option>';});
+  if(!found&&saved&&saved.name) h+='<option value="__miss" selected>(assente) '+escHtml(saved.name)+'</option>';
   sel.innerHTML=h;
 }
 function fillPortSelects(){
-  const ins=listIn().filter(x=>x.state!=='disconnected'), outs=listOut().filter(x=>x.state!=='disconnected');
-  fillSelect($('selIn'),ins,RT.inp,S.cfg.inp);
-  for(let i=0;i<NT;i++){fillSelect($('selOut'+i),outs,RT.out[i],S.trs[i].out); $('selCh'+i).value=String(S.trs[i].ch); $('oName'+i).textContent=S.trs[i].name;}
+  const c=S.cfg.inp, lock=c.pick&&c.name;
+  fillSelect($('selIn'),meta(listIn()),lock?RT.inp:null,lock?c:null,'AUTO: chi manda il clock');
+  for(let i=0;i<NT;i++){fillSelect($('selOut'+i),meta(listOut()),RT.out[i],S.trs[i].out,'— nessuna —'); $('selCh'+i).value=String(S.trs[i].ch); $('oName'+i).textContent=S.trs[i].name;}
 }
 function bindSetup(){
-  $('btnSetup').addEventListener('click',()=>{fillSetup(); openModal('mSetup');});
+  $('btnSetup').addEventListener('click',openSetup);
   $('btnMidi').addEventListener('click',()=>initMidi());
   segBind('segSrc',v=>{if(S.cfg.src===v) return; stopAll(); S.cfg.src=v; dirty(); fillSetup(); updStatus();});
   $('selIn').addEventListener('change',e=>{const v=e.target.value; if(v==='__miss') return;
-    const p=listIn().find(x=>x.id===v); S.cfg.inp=p?{id:p.id,name:p.name}:{id:'',name:''}; refreshPorts(); dirty(); updStatus();});
+    const m=meta(listIn()).find(x=>x.p.id===v); S.cfg.inp=m?selOf(m,true):portSel(); RT.src=null; RT.clk.buf.length=0; dirty(); syncPorts();});
+  $('btnScan').addEventListener('click',rescan); $('btnLog').addEventListener('click',copyLog);
+  $('btnLogV').addEventListener('click',()=>{$('logBox').classList.toggle('hidden'); RT.logDirty=true;});
+  $('scanHit').addEventListener('pointerdown',scanHit); $('scanNo').addEventListener('click',scanStop);
   $('rngBpm').addEventListener('input',e=>{setBpm(Number(e.target.value)); $('vBpm').textContent=S.cfg.bpm;});
   let tp=[]; $('btnTap').addEventListener('pointerdown',e=>{const n=e.timeStamp; tp=tp.filter(t=>n-t<2400); tp.push(n);
     if(tp.length>2){setBpm(60000*(tp.length-1)/(n-tp[0])); $('rngBpm').value=S.cfg.bpm; $('vBpm').textContent=S.cfg.bpm;}});
@@ -1595,9 +1839,9 @@ function bindSetup(){
   for(let i=0;i<NT;i++){
     let h=''; for(let c=0;c<16;c++) h+='<option value="'+c+'">CH '+(c+1)+'</option>'; $('selCh'+i).innerHTML=h;
     $('selOut'+i).addEventListener('change',e=>{const v=e.target.value; if(v==='__miss') return;
-      releaseTrack(i); const p=listOut().find(x=>x.id===v); S.trs[i].out=p?{id:p.id,name:p.name}:{id:'',name:''}; refreshPorts(); dirty(); updRack(); updStatus();});
-    $('selCh'+i).addEventListener('change',e=>{releaseTrack(i); S.trs[i].ch=clamp(Number(e.target.value)|0,0,15); dirty(); updRack(); updStatus();});
-    $('btnTest'+i).addEventListener('click',()=>testNote(i));
+      const m=meta(listOut()).find(x=>x.p.id===v); S.trs[i].out=m?selOf(m,true):Object.assign(portSel(),{pick:true}); dirty(); syncPorts();});
+    $('selCh'+i).addEventListener('change',e=>{releaseTrack(i); S.trs[i].ch=clamp(Number(e.target.value)|0,0,15); dirty(); updRack(); updStatus(); renderDevs();});
+    $('btnTest'+i).addEventListener('click',()=>testNote(i)); $('btnCh'+i).addEventListener('click',()=>scanStart(i));
   }
   segBind('segQuant',v=>{S.cfg.quant=v; dirty(); segSet('segQuant',v);});
   segBind('segWake',v=>{S.cfg.wake=v==='1'; dirty(); segSet('segWake',S.cfg.wake?'1':'0'); if(S.cfg.wake) wakeOn(); else wakeOff();});
@@ -1611,6 +1855,7 @@ function bindSetup(){
     S=mkState(); S.cfg.inp=keep.inp; S.trs.forEach((t,i)=>{t.out=keep.outs[i]; t.ch=keep.chs[i];});
     afterLoad(); toast('Reset fatto (routing MIDI mantenuto).');});
 }
+function openSetup(){fillSetup(); openModal('mSetup'); renderDevs();}
 function fillSetup(){
   fillPortSelects();
   segSet('segSrc',S.cfg.src); $('rowIn').classList.toggle('hidden',S.cfg.src!=='ext'); 
@@ -1652,15 +1897,15 @@ function importJson(e){
   const f=e.target.files&&e.target.files[0]; if(!f) return;
   const r=new FileReader();
   r.onload=()=>{try{const o=JSON.parse(String(r.result)); if(!o||!Array.isArray(o.trs)) throw new Error('x');
-      stopAll(); S=sanitize(o); afterLoad(); toast('Set importato.');}
+      const keep={inp:S.cfg.inp,outs:S.trs.map(t=>t.out),ign:S.cfg.ign}; stopAll(); S=sanitize(o); S.cfg.inp=keep.inp; S.cfg.ign=keep.ign; S.trs.forEach((t,i)=>{if(keep.outs[i].name) t.out=keep.outs[i];}); afterLoad(); toast('Set importato, macchine invariate.');}
     catch(x){toast('File non valido.');}
     e.target.value='';};
   r.onerror=()=>{toast('Lettura file non riuscita.'); e.target.value='';};
   r.readAsText(f);
 }
 function afterLoad(){
-  RT.trs=[mkRtTrack(),mkRtTrack()]; RT.undo=null; RT.scene=-1; RT.selStep=0; RT.page=0; RT.lastPreset=[null,null];
-  refreshPorts(); saveNow(); fillSetup(); updKeybar(); buildKb(); syncKbOct(); updRack(); updScenes(); renderEditor(); updStatus();
+  RT.trs=[mkRtTrack(),mkRtTrack()]; RT.chPos=null; RT.undo=null; RT.scene=-1; RT.selStep=0; RT.page=0; RT.lastPreset=[null,null];
+  syncPorts(); saveNow(); fillSetup(); updKeybar(); buildKb(); syncKbOct(); updRack(); updScenes(); renderEditor(); updStatus();
 }
 
 /* ---- trasporto ---- */
@@ -1673,14 +1918,15 @@ function bindTransport(){
     wakeOn();
   });
   $('btnPanic').addEventListener('click',panic);
-  $('clkDisp').addEventListener('click',()=>{fillSetup(); openModal('mSetup');});
+  $('clkDisp').addEventListener('click',openSetup);
   $('btnFs').addEventListener('click',()=>{
     try{ if(!document.fullscreenElement){const el=document.documentElement; if(el.requestFullscreen) el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}
       else if(document.exitFullscreen) document.exitFullscreen().catch(()=>{}); }catch(e){}
   });
   $('banner').addEventListener('click',()=>{
     if(RT.bannerKind==='cta') initMidi();
-    else if(RT.bannerKind==='info'){fillSetup(); openModal('mSetup');}
+    else if(RT.bannerKind==='scan') rescan();
+    else if(RT.bannerKind==='info') openSetup();
   });
 }
 
@@ -1691,7 +1937,7 @@ async function wakeOn(){
 }
 function wakeOff(){try{if(RT.wake){RT.wake.release(); RT.wake=null;}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible'){wakeOn(); if(RT.hidRun){RT.hidRun=false; toast('L\'app è andata in background mentre suonava: tienila in primo piano.');}}
+  if(document.visibilityState==='visible'){wakeOn(); if(RT.acc) syncPorts('ritorno in primo piano'); if(RT.hidRun){RT.hidRun=false; toast('L\'app è andata in background mentre suonava: tienila in primo piano.');}}
   else{saveNow(); if(RT.running) RT.hidRun=true;}
 });
 window.addEventListener('pagehide',saveNow);
@@ -1711,9 +1957,14 @@ function frame(){
     if(lit!==e.ledOn){e.ledOn=lit; e.led.classList.toggle('lit',lit);}
   }
   if(RT.rollDirty) drawRolls();
+  if(RT.stDirty){RT.stDirty=false; updStatus(); fillPortSelects(); renderDevs();}
+  if(!$('mSetup').classList.contains('hidden')){
+    (RT.devEls||[]).forEach(x=>{const o=x.d.in&&n-PIO(x.d.in).seen<120; if(o!==x.on){x.on=o; x.led.classList.toggle('lit',!!o);}});
+    if(n-(RT.dgT||0)>500){RT.dgT=n; renderDiag(); if(RT.logDirty&&!$('logBox').classList.contains('hidden')){RT.logDirty=false; $('logBox').textContent=RT.log.slice().reverse().join('\n');}}
+  }
   const ext=S.cfg.src==='ext'&&!RT.forceInt, has=n-RT.clk.seen<400;
   /* watchdog: se il clock esterno sparisce mentre suona, chiude le note tenute */
-  if(ext&&RT.running&&!has&&!RT.clkLost&&RT.tick>=0){RT.clkLost=true; qCancelOns(-1); for(let i=0;i<NT;i++) releaseTrack(i);}
+  if(ext&&RT.running&&!has&&!RT.clkLost&&RT.tick>=0){RT.clkLost=true; mlog('Clock interrotto mentre suona'); qCancelOns(-1); for(let i=0;i<NT;i++) releaseTrack(i);}
   let beat=-1;
   if(RT.running&&RT.tick>=0&&(!ext||has)) beat=Math.floor(RT.tick/24)%4;
   else if(ext&&has) beat=Math.floor(RT.clk.free/24)%4+10;
@@ -1729,12 +1980,16 @@ function frame(){
 
 /* ================= avvio ================= */
 buildRack(); buildKeybar(); buildScenes(); buildPads(); buildGrid(); buildKb(); bindKb();
-bindTools(); bindModals(); bindSetup(); bindTrack(); bindTransport();
+bindTools(); bindChain(); bindModals(); bindSetup(); bindTrack(); bindTransport();
 updKeybar(); syncKbOct(); updRack(); updScenes(); renderEditor(); updStatus();
 requestAnimationFrame(()=>{sizeRolls(); requestAnimationFrame(frame);});
 (async()=>{
   if(!window.isSecureContext||!navigator.requestMIDIAccess){initMidi(); return;}
-  try{ if(navigator.permissions&&navigator.permissions.query){const p=await navigator.permissions.query({name:'midi'}); if(p.state==='granted'){initMidi(); return;}} }catch(e){}
+  let back=null; try{back=JSON.parse(sessionStorage.getItem('sq2.scan')); sessionStorage.removeItem('sq2.scan');}catch(e){}
+  if(back){RT.log=(back.log||[]).concat(RT.log); await new Promise(r=>setTimeout(r,500));}   /* lascia a Chrome il tempo di chiudere la vecchia sessione MIDI */
+  try{ if(navigator.permissions&&navigator.permissions.query){const p=await navigator.permissions.query({name:'midi'}); mlog('Permesso MIDI: '+p.state);
+    p.onchange=()=>{if(p.state==='granted'&&!RT.acc) initMidi();};
+    if(p.state==='granted'||(back&&p.state==='prompt')){initMidi(); return;}} }catch(e){}
   updStatus();
 })();
 window.__SQ2={AU:AU,S:()=>S,RT:RT,pitch:s=>pitchOf(s),iv:()=>curIv(),presets:PRESETS};
