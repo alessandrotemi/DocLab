@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TEKNO RACK — host</title>
-<meta name="description" content="Host che carica gli strumenti DocLAB dal sito e da GitHub, li fa partire insieme e a tempo, e registra il mix e le tracce separate.">
-<meta name="doclab:version" content="2.5">
+<meta name="description" content="Host che carica gli strumenti DocLAB dal sito e da GitHub, li fa partire insieme e a tempo, aggancia i visual di MINDWARP e registra il mix e le tracce separate.">
+<meta name="doclab:version" content="2.6">
 <meta name="doclab:category" content="strumenti">
 <style>
 :root{
@@ -163,6 +163,14 @@ input[type=range]::-moz-range-thumb{width:11px;height:15px;border-radius:2px;bor
 input[type=range].amb::-webkit-slider-thumb{background:linear-gradient(180deg,#c9ffcf,#39c95e 55%,#1a6b35)}
 input[type=range].amb::-moz-range-thumb{background:linear-gradient(180deg,#c9ffcf,#39c95e 55%,#1a6b35)}
 
+/* ---------- unita' visual ---------- */
+.unit.vis{border-top-color:#8fe3ff}.unit.vis .vn{flex:1;min-width:0;font-size:11px;color:var(--silk-hi);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unit.vis .ear .silk{color:#8fe3ff}
+.roles{display:flex;flex-direction:column;gap:3px;padding:7px 8px}.roles .hint{padding:2px 2px 4px}
+.role{display:flex;align-items:center;gap:8px;background:var(--panel-lo);border:1px solid #0b0c0e;border-radius:3px;padding:6px 8px;cursor:pointer;font-size:11px;color:var(--silk);text-align:left}
+.role span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.role i{font-style:normal;font-family:var(--mono);font-size:10px;color:#8fe3ff}.role i.hits{color:var(--meterwarn)}.role i.mel{color:var(--acid)}
+.role:hover{border-color:var(--line)}.role:focus-visible{outline:2px solid var(--acid);outline-offset:1px}
+.pickItem.vis{border-left:3px solid #8fe3ff}
+
 /* ---------- stage ---------- */
 #stage{flex:1;display:flex;flex-direction:column;min-width:0;background:#0a0b0c}
 #stageBar{display:flex;align-items:center;gap:7px;padding:7px 10px;flex-wrap:wrap;border-bottom:1px solid #000;
@@ -256,7 +264,7 @@ select.mini{background:#0a0c0e;border:1px solid var(--line);border-radius:3px;pa
 #pickList .btn{padding:12px;font-size:11px}
 .btn:disabled{opacity:.4;cursor:default}
 #bFx{display:none}
-#bindCluster.auto .bnd{display:none}
+#bindCluster.auto .bnd,#bindCluster.vis .bnd,#bindCluster.vis #bTestPlay,#bindCluster.vis #bSync{display:none}
 #learnBar{display:none;align-items:center;gap:10px;padding:10px 12px;background:var(--acid);color:#0d0e10;font-size:13px;font-weight:600;line-height:1.35}
 #learnBar span{flex:1}
 #app.fx #bus{display:flex}
@@ -301,6 +309,7 @@ select.mini{background:#0a0c0e;border:1px solid var(--line);border-radius:3px;pa
   .unit .body{grid-template-columns:26px 1fr 34px}
   .unit .ear{padding:9px 8px}
   .unit .nm{font-size:16px}
+  .unit.vis .vn{font-size:15px}.role{min-height:40px;font-size:13px}.role i{font-size:12px}.unit.vis .pj{display:none}
   #pickPath{font-size:16px}
   .btn{padding:9px 11px}
   .btn.sm{padding:8px 9px}
@@ -816,7 +825,7 @@ function DAW_SHIM(ID, KEY){
     window.__snap = function(t, t0, s){ var n = t0 + Math.round((t - t0) / s) * s; return Math.abs(n - t) > 0.0002 ? n : t; };
     var H = window.parent.__DAW__;
     if(!H){ console.error("[rack] host non raggiungibile"); return; }
-    var ctx  = H.ctx;
+    var ctx  = H.ctx.__real || H.ctx;   // rack ospitato dentro MINDWARP: si usa il contesto vero, non il suo involucro
     var dest = H.trackInput(ID);
 
     /* --- contesto virtuale: stessi metodi, destination dirottata --- */
@@ -841,7 +850,7 @@ function DAW_SHIM(ID, KEY){
     sub.close   = function(){ return Promise.resolve(); };
     sub.suspend = function(){ return Promise.resolve(); };
     sub.resume  = function(){ return ctx.resume(); };
-    sub.__rack  = ID;
+    sub.__rack  = ID; sub.__real = ctx;
 
     function FakeCtx(){ return sub; }
     FakeCtx.prototype = proto;
@@ -852,7 +861,7 @@ function DAW_SHIM(ID, KEY){
     /* --- costruttori nodo: sostituisce il ctx passato --- */
     var AN = window.AudioNode;
     Object.getOwnPropertyNames(window).forEach(function(n){
-      if(!/Node$/.test(n) || n === "AudioNode") return;
+      if(!/Node$/.test(n) || n === "AudioNode" || n === "AudioWorkletNode") return;   // AudioWorkletNode ha tre argomenti: sta sotto, senno' perde le opzioni
       var R = window[n];
       if(typeof R !== "function" || !R.prototype || !AN) return;
       if(!(R.prototype instanceof AN)) return;
@@ -890,6 +899,7 @@ function DAW_SHIM(ID, KEY){
       get playing(){ return H.transport.playing; },
       get startTime(){ return H.transport.startTime; },
       now:function(){ return ctx.currentTime; },
+      visual: H.visualFor ? H.visualFor(ID) : null,
       on:function(ev, cb){ window.addEventListener("daw:"+ev, function(e){ cb(e.detail); }); }
     };
 
@@ -1433,6 +1443,25 @@ function applyXY(x, y){
 
 var recSink = g(0); recSink.connect(ctx.destination);
 
+/* --- due somme prima del mixer finale, solo per i visual: i colpi si leggono sulle macchine con la batteria,
+       la melodia sulle altre. Cosi' una 303 non viene mai scambiata per una cassa --- */
+var visHits = g(1), visMel = g(1), VIS = {};
+var ROLE = {"KF-9":"hits", "303Doc":"mel", "Nekron":"mel"}, ROLE_TX = {hits:"Colpi", mel:"Melodia", all:"Tutto"};
+function roleOf(t){ if(t.st.vr) return t.st.vr; var d = driverOf(t.html); return d && ROLE[d.id] || "all"; }
+function visWire(t){
+  if(t.visual) return;
+  var r = roleOf(t);
+  try{ t.nodes.gate.disconnect(visHits); }catch(e){} try{ t.nodes.gate.disconnect(visMel); }catch(e){}
+  if(r !== "mel") t.nodes.gate.connect(visHits);
+  if(r !== "hits") t.nodes.gate.connect(visMel);
+}
+function visDetach(id){
+  var o = VIS[id] && VIS[id].in; if(!o) return; VIS[id].in = null;
+  [[masterG, o.main], [visHits, o.hits], [visMel, o.mel]].forEach(function(p){ try{ p[0].disconnect(p[1]); }catch(e){} });
+}
+function visGone(id){ visDetach(id); if(VIS[id] && VIS[id].out) try{ VIS[id].out.disconnect(); }catch(e){} delete VIS[id]; }
+function isVisual(html){ return /<title>\s*VJ-1 MINDWARP/i.test(html.slice(0, 9000)); }
+
 /* ------------------------------------------------------------------ */
 /* 3. STATO HOST                                                       */
 /* ------------------------------------------------------------------ */
@@ -1475,6 +1504,17 @@ var HOST = {
     learnBar(null);
     toast(what.toUpperCase() + " assegnato a " + (what === "bpm" && !bindVal.tap ? "campo tempo" : type ? "« " + type + " »" : "questo punto") + " su " + t.name);
     renderUnits();
+  },
+  /* --- visual: cosa riceve MINDWARP ---
+     clock = trasporto del rack (battuta e BPM esatti), main = master, hits/mel = macchine dei colpi e melodiche separate */
+  visualFor: function(id){
+    return {v:1,
+      clock:function(){ return {on:transport.playing, bpm:transport.bpm, t0:transport.t0, b0:transport.b0, start:transport.startTime, lat:LAG_MAX + 0.013, hit:LAG_MAX}; },
+      roles:function(){ var h = 0, m = 0, n = 0; tracks.forEach(function(t){ if(t.visual) return; n++; var r = roleOf(t); if(r !== "mel") h++; if(r !== "hits") m++; }); return {hits:n && !h ? 2 : h ? 1 : 0, mel:m ? 1 : 0}; },
+      attach:function(o){ visDetach(id); if(!o) return; VIS[id] = VIS[id] || {}; VIS[id].in = o; masterG.connect(o.main); visHits.connect(o.hits); visMel.connect(o.mel); },
+      sink:function(node){ VIS[id] = VIS[id] || {}; VIS[id].out = node; node.connect(recSink); },
+      seen:function(){ return selId === id && !document.hidden && (!window.matchMedia("(max-width:860px)").matches || $("#app").classList.contains("zoom")); }
+    };
   },
   frameReady: function(id){
     var t = byId(id); if(!t) return;
@@ -1528,7 +1568,8 @@ function addInstrument(name, html, restore){
     nodes:n, ready:false,
     st: restore && restore.st ? restore.st : {vol:volOf(html), pan:0, dly:0, rev:0, flt:0, mute:false, solo:false},
     bind: restore && restore.bind ? restore.bind : {play:null, stop:null, bpm:null},
-    sync: restore && restore.sync !== undefined ? restore.sync : true,
+    sync: isVisual(html) ? false : restore && restore.sync !== undefined ? restore.sync : true,
+    visual: isVisual(html),
     manual: !!(restore && restore.manual), run: false
   };
   if(restore && restore.name) t.name = restore.name;
@@ -1540,7 +1581,7 @@ function addInstrument(name, html, restore){
   t.boot = restore && restore.state;
 
   var f = document.createElement("iframe");
-  f.setAttribute("allow", "autoplay; microphone; midi");
+  f.setAttribute("allow", "autoplay; microphone; midi; fullscreen; screen-wake-lock; window-management");
   f.addEventListener("load", function(){
     /* appena la macchina risponde: stato salvato, tempo e tonica del rack */
     var tries = 0, max = driverOf(t.html) ? 40 : 12, k = setInterval(function(){
@@ -1561,6 +1602,7 @@ function addInstrument(name, html, restore){
   t.iframe = f;
 
   tracks.push(t);
+  visWire(t);
   applyTrack(t);
   recAttach(t);
   select(id);
@@ -1599,6 +1641,7 @@ function packTrack(t){
 function removeTrack(id){
   var t = byId(id); if(!t) return;
   call(t, "stop");
+  if(t.visual){ visual(t, "projector", true); visGone(t.id); }
   try{ t.iframe.remove(); }catch(e){}
   try{ t.nodes.gate.disconnect(); if(t.nodes._disc) t.nodes._disc(); }catch(e){}
   tracks = tracks.filter(function(x){ return x.id !== id; });
@@ -1653,9 +1696,10 @@ var RAW   = "https://raw.githubusercontent.com/" + REPO + "/main/";
 var GHAPI = "https://api.github.com/repos/" + REPO + "/contents/";
 /* elenco di partenza, usato solo se non c'e' rete: quello vero si legge dal repo */
 var CAT0 = [["AcidBox","AcidBox.html"],["KF-9 Kickforge","KF-9_KICKFORGE.html"],["303Doc","303Doc.html"],["Electribe 3s","Electribe_3s.html"],
-  ["Nekron MS-3","Nekron-MS3.html"],["ACID LAB","ACID_LAB.html"],["E2S VOICE LAB","E2S_VOICE_LAB.html"],["SQ-2 ACIDPILOT","SQ-2_ACIDPILOT.html"]]
+  ["Nekron MS-3","Nekron-MS3.html"],["ACID LAB","ACID_LAB.html"],["E2S VOICE LAB","E2S_VOICE_LAB.html"],["SQ-2 ACIDPILOT","SQ-2_ACIDPILOT.html"],["VJ-1 MINDWARP","VJ-1_MINDWARP.html"]]
   .map(function(x){ return {n:x[0], file:x[1], d:"", c:"strumenti"}; });
 var LIVE_SYNTH = /^(E2S_VOICE_LAB|SQ-2_ACIDPILOT)\.html$/i;   // categoria "live" ma suonano
+var VISUALS = /^VJ-1_MINDWARP\.html$/i, GUEST = !!window.DAW;   // GUEST: il rack stesso gira dentro MINDWARP, i visual ci sono gia'
 var CATALOG = null, catWait = null, busy = {};
 var HAS_DIR = /^https?:$/.test(location.protocol) && !IS_APP;
 
@@ -1705,10 +1749,12 @@ function loadCatalog(force){
       }).catch(function(){ return null; });
     })).then(function(x){ return cat.concat(x.filter(Boolean)); });
   }).then(function(all){
-    var syn = all.filter(function(a){ return (a.c === "strumenti" || LIVE_SYNTH.test(a.file)) && !/^TeknoRack/i.test(a.file); });
+    var syn = all.filter(function(a){ return (a.c === "strumenti" || LIVE_SYNTH.test(a.file) || VISUALS.test(a.file)) && !/^TeknoRack/i.test(a.file); });
+    syn.sort(function(a, b){ return VISUALS.test(a.file) - VISUALS.test(b.file); });
     var net = syn.length > 0;
     if(net){ try{ localStorage.setItem("rack::catalog", JSON.stringify(syn)); }catch(e){} }
     else { try{ syn = JSON.parse(localStorage.getItem("rack::catalog")) || []; }catch(e){ syn = []; } if(!syn.length) syn = CAT0.slice(); }
+    if(GUEST) syn = syn.filter(function(a){ return !VISUALS.test(a.file); });
     CATALOG = syn; CATALOG.net = net; catWait = null; return CATALOG;
   });
   return catWait;
@@ -1718,14 +1764,14 @@ function loadTool(item){
   if(busy[item.file]) return busy[item.file];
   busy[item.file] = fetchTool(item.file).then(function(html){
     addInstrument(item.file, html, {name:item.n}); libPut(item.file, html);
-    toast(item.n + " nel rack");
+    toast(VISUALS.test(item.file) ? transport.playing ? "Visual nel rack. La prima volta caricali a rack fermo: mentre si preparano il suono può saltare" : "Visual nel rack: seguono battuta, colpi e melodia delle macchine" : item.n + " nel rack");
   }).catch(function(e){ toast(item.n + ": non caricata (" + (e && e.message || e) + ")"); }).then(function(){ delete busy[item.file]; paintLibs(); });
   paintLibs();
   return busy[item.file];
 }
 function loadAllTools(){
   return loadCatalog().then(function(c){
-    return c.filter(function(a){ return !countOf(a.file); }).reduce(function(p, a){ return p.then(function(){ return loadTool(a); }); }, Promise.resolve());
+    return c.filter(function(a){ return !countOf(a.file) && !VISUALS.test(a.file); }).reduce(function(p, a){ return p.then(function(){ return loadTool(a); }); }, Promise.resolve());
   });
 }
 /* stesso elenco in tre posti: finestra Libreria, rack vuoto, schermo vuoto */
@@ -1738,14 +1784,15 @@ function buildLib(box, compact){
     var b = document.createElement("button"), k = countOf(a.file);
     b.className = "pickItem" + (k ? " in" : ""); b.disabled = !!busy[a.file];
     var tx = document.createElement("span"), nm = document.createElement("b"), ds = document.createElement("small"), st = document.createElement("i");
-    nm.textContent = a.n; ds.textContent = a.d; tx.appendChild(nm); if(a.d && !compact) tx.appendChild(ds);
+    nm.textContent = a.n; ds.textContent = a.d; if(VISUALS.test(a.file)){ b.className += " vis"; if(compact) nm.textContent += " · visual"; }
+    if(VISUALS.test(a.file) && k) b.disabled = true; tx.appendChild(nm); if(a.d && !compact) tx.appendChild(ds);
     st.textContent = busy[a.file] ? "carico…" : k ? "nel rack" + (k > 1 ? " ×" + k : "") : "+ aggiungi";
     b.appendChild(tx); b.appendChild(st);
     b.onclick = function(){ loadTool(a); };
     box.appendChild(b);
   });
-  if(c.some(function(a){ return !countOf(a.file); })){
-    var all = document.createElement("button"); all.className = "btn"; all.textContent = "Carica tutte"; all.onclick = loadAllTools; box.appendChild(all);
+  if(c.some(function(a){ return !countOf(a.file) && !VISUALS.test(a.file); })){
+    var all = document.createElement("button"); all.className = "btn"; all.textContent = "Carica tutte le macchine"; all.onclick = loadAllTools; box.appendChild(all);
   }
 }
 function paintLibs(){
@@ -1812,6 +1859,7 @@ function renderUnits(){
   }
 
   tracks.forEach(function(t){
+    if(t.visual){ box.appendChild(visualUnit(t)); return; }
     var d = document.createElement("div");
     d.className = "unit" + (t.id === selId ? " sel" : "") +
                   ((t.st.mute || (anySolo && !t.st.solo)) ? " off" : "");
@@ -1928,6 +1976,35 @@ function renderUnits(){
     });
     box.appendChild(d);
   });
+}
+/* comandi della macchina visual: proiettore, nero, stato */
+function visual(t, fn, off){
+  var a = api(t); if(!a || typeof a[fn] !== "function") return undefined;
+  try{ if(off) return a.projOn && a.projOn() ? a.projector() : false; return a[fn].apply(a, Array.prototype.slice.call(arguments, 3)); }catch(e){ return undefined; }
+}
+/* i visual non sono un canale audio: niente volume e mandate, ma chi muove cosa */
+function visualUnit(t){
+  function el(tag, cls, tx){ var e = document.createElement(tag); if(cls) e.className = cls; if(tx) e.textContent = tx; return e; }
+  var d = el("div", "unit vis" + (t.id === selId ? " sel" : "")), ear = el("div", "ear");
+  ear.appendChild(el("div", "screw")); ear.appendChild(el("b", "vn", t.name)); ear.appendChild(el("span", "silk", "visual"));
+  var x = el("button", "btn sm", "✕"); x.title = "Rimuovi unità"; x.onclick = function(){ if(confirm("Rimuovere " + t.name + "?")) removeTrack(t.id); }; ear.appendChild(x); d.appendChild(ear);
+  var list = tracks.filter(function(m){ return !m.visual; }), rl = el("div", "roles");
+  if(!list.length) rl.appendChild(el("div", "hint", "Aggiungi una macchina: i visual seguono il suo suono e la battuta del rack."));
+  list.forEach(function(m){
+    var b = el("button", "role"), r = roleOf(m); b.appendChild(el("span", "", m.name)); b.appendChild(el("i", r, ROLE_TX[r]));
+    b.title = "Cosa muove questa macchina: i colpi, la melodia o tutto";
+    b.onclick = function(){ m.st.vr = {hits:"mel", mel:"all", all:"hits"}[r]; visWire(m); renderUnits(); };
+    rl.appendChild(b);
+  });
+  d.appendChild(rl);
+  var row = el("div", "row2"), bo = el("button", "btn sm", "Apri"), bp = el("button", "btn sm pj", "Proiettore"), bk = el("button", "btn sm", "Nero");
+  bo.onclick = function(){ select(t.id); zoom(true); };
+  bp.onclick = function(){ var p = visual(t, "projector"); if(p === undefined) toast("I visual si stanno ancora caricando"); else Promise.resolve(p).then(function(){ renderUnits(); }); };
+  bk.onclick = function(){ visual(t, "black", false, !visual(t, "black")); renderUnits(); };
+  if(visual(t, "projOn")) bp.className += " lit blu"; if(visual(t, "black")) bk.className += " lit red";
+  row.appendChild(bo); row.appendChild(bp); row.appendChild(bk); d.appendChild(row);
+  d.addEventListener("click", function(e){ if(e.target.closest("button")) return; select(t.id); zoom(true); });
+  return d;
 }
 function fmt(k, v){
   if(k === "pan") return (v === 0 ? "C" : (v < 0 ? "L" : "R") + Math.round(Math.abs(v) * 100));
@@ -2168,6 +2245,8 @@ function setSyncBtn(){
   $("#bindCluster").classList.toggle("auto", auto);
   $("#bManual").style.display = known ? "" : "none";
   $("#bUpdate").style.display = t && driverOf(t.html) && (t.bad || !hasLink(t.html) || !modern(t.html)) ? "" : "none";
+  if(t && t.visual){ $("#bManual").style.display = "none"; $("#bUpdate").style.display = ""; }
+  $("#bindCluster").classList.toggle("vis", !!(t && t.visual)); $("#bUpdate").classList.toggle("lit", !(t && t.visual));
   $("#bManual").textContent = auto ? "Comandi automatici" : "Torna automatico";
 }
 /* propone i tasti trovati dal nome; quelli gia' assegnati a mano non si toccano */
@@ -2183,14 +2262,15 @@ function guess(t, quiet){
    chi e' piu' lenta parte prima, cosi' le casse di macchine diverse cadono sullo stesso campione */
 var LAG_MAX = 0.036;
 function lagOf(t){ var a = api(t), l = a && a.latency; try{ l = typeof l === "function" ? l(ctx.sampleRate) : l; }catch(e){ l = 0; } return LAG_MAX - (l > 0 && l < LAG_MAX ? l : 0.012); }
-var LIB_FILE = {"KF-9":"KF-9_KICKFORGE.html", "303Doc":"303Doc.html", "ACID LAB":"ACID_LAB.html", "Nekron":"Nekron-MS3.html", "AcidBox":"AcidBox.html", "Electribe":"Electribe_3s.html", "E2S":"E2S_VOICE_LAB.html", "SQ-2":"SQ-2_ACIDPILOT.html"};
+var LIB_FILE = {"KF-9":"KF-9_KICKFORGE.html", "303Doc":"303Doc.html", "ACID LAB":"ACID_LAB.html", "Nekron":"Nekron-MS3.html", "AcidBox":"AcidBox.html", "Electribe":"Electribe_3s.html", "E2S":"E2S_VOICE_LAB.html", "SQ-2":"SQ-2_ACIDPILOT.html", "VJ-1":"VJ-1_MINDWARP.html"};
 /* mette l'ultima versione pubblicata al posto di quella caricata: mixer e pattern restano */
 function updateTool(){
-  var t = byId(selId), d = t && driverOf(t.html); if(!d) return;
+  var t = byId(selId), d = t && (t.visual ? {id:"VJ-1"} : driverOf(t.html)); if(!d) return;
   toast("Cerco l'ultima versione di " + t.name + "…");
   fetchTool(LIB_FILE[d.id]).then(function(html){
     if(html === t.html){ toast(t.name + " è già l'ultima versione pubblicata"); return; }
     var on = isOn(t); if(on) call(t, "stop");
+    if(t.visual){ visual(t, "projector", true); visGone(t.id); }
     keepStates(); t.html = html; t.file = LIB_FILE[d.id]; t.bad = null; t.manual = false; t.bind = {play:null, stop:null, bpm:null};
     t.ready = false; t.run = false; t._sent = null; t._warm = false; t._last = null;
     t.iframe.srcdoc = injectShim(html, t.id, t.key); libPut(t.file, html); renderUnits();
@@ -2272,7 +2352,7 @@ function recBlock(n, ch){
   REC.n += n;
 }
 function recAttach(t){
-  if(!REC.on || !REC.multi || REC.slots[t.id]) return;
+  if(!REC.on || !REC.multi || REC.slots[t.id] || t.visual) return;
   var used = REC.stems.length + 1; if(used >= REC_IN){ toast("Registro 15 canali al massimo: " + t.name + " resta solo nel master"); return; }
   REC.slots[t.id] = used;
   var s = newStem(t.name); s.slot = used; REC.stems.push(s);
@@ -2632,7 +2712,7 @@ $("#bSync").onclick = function(){ var t = byId(selId); if(!t) return; t.sync = !
 $("#bReload").onclick = function(){
   var t = byId(selId); if(!t) return;
   t.ready = false; t.run = false; t._sent = null;
-  t._warm = false;
+  t._warm = false; if(t.visual){ visual(t, "projector", true); visGone(t.id); }
   t.iframe.srcdoc = injectShim(t.html, t.id, t.key);
   toast("Ricaricata " + t.name);
 };
@@ -2819,6 +2899,11 @@ try{ loadEmbeddedBundle(); }catch(e){ console.error("[rack] bundle load", e); }
 if(!tracks.length){ renderUnits(); paintLibs(); loadCatalog().then(paintLibs); }
 
 DLSpkButton(document.getElementById("bSpk"));
+
+/* stesso linguaggio delle altre macchine: cosi' il rack intero puo' fare da sorgente a MINDWARP */
+window.DocLAB = Object.assign(window.DocLAB || {}, {link:{v:1, app:"TeknoRack", play:playAll, stop:stopAll, isPlaying:function(){ return transport.playing; },
+  getBpm:function(){ return transport.bpm; }, setBpm:function(b){ $("#bpm").value = b; onBpm(); }, playButton:function(){ return $("#bPlay"); }}});
+HOST.visual = HOST.visualFor("guest");
 </script>
 </body>
 </html>
