@@ -154,6 +154,8 @@ const APPS=[
   f:['Venti preset, dal Chicago 122 al Mentalcore 190','Manopole Body, Air, Tilt e Width per dare peso alla linea','Registra il movimento delle manopole, fino a 64 step per banco'],w:'iPad, telefono, computer'},
  {id:'electribe3s',n:'Electribe 3s',c:'strumenti',m:['electribe3s','electribe'],v:'4.0',file:'Electribe_3s.html',pic:'schermate/electribe3s.webp',d:'Una groovebox a 16 parti: il calore a valvole delle vecchie Electribe, il layout delle nuove.',
   f:['Ogni parametro si registra o si disegna step per step','Sampler: carichi i tuoi suoni su ogni parte','Pad XY con sei effetti e registrazione in MP3'],w:'iPad, telefono, computer'},
+ {id:'razzia',n:'RZ-16 RAZZIA',c:'strumenti',m:['rz16','razzia'],v:'2.0.1',file:'RZ-16_RAZZIA.html',pic:'schermate/razzia.webp',d:'Campionatore a 64 pad con 638 suoni dentro: voci, dialoghi da film, strumenti veri, sintesi.',
+   f:['29 kit pronti con pattern, 22 groove, 40 catene di effetti, mixer','Cerca film e suoni liberi, cattura il pezzo, puliscilo e affettalo','Effetti live, MIDI, export WAV e MP3, tutto anche dal telefono'],w:'iPad, telefono, computer'},
  {id:'nekron',n:'Nekron MS-3',c:'strumenti',m:['nekron'],v:'5.1',file:'Nekron-MS3.html',pic:'schermate/nekron.webp',d:'Synth polifonico per droni, pad e riff tribe, con patchbay da modulare.',
   f:['Quattro motori più cassa, basso e piatti suoi','40 preset dall’ambient all’acid e morph tra due suoni','Piano roll, sequencer a step ed export WAV, MP3 e MIDI'],w:'iPad, telefono, computer'},
  {id:'acidlab',n:'ACID LAB',c:'strumenti',m:['acidlab'],v:'4.0',file:'ACID_LAB.html',pic:'schermate/acidlab.webp',d:'Genera linee acid in scala: la ascolti, la ritocchi sulla griglia, la porti via in MIDI.',
@@ -203,6 +205,12 @@ const FACE={
   +R(114,48,92,72,'#0b0c0a',5)+L('M118 84H202M160 52V116','#2a3020',1)+C(174,72,11,'#ff7a2a','opacity=".28"')+C(174,72,5,'#ff7a2a')
   +R(212,48,92,72,'#0b1206',5)+rep(20,i=>{const h=12+Math.abs(Math.sin(i*.5+1)*Math.cos(i*.17))*44+(i%3)*3;return R(216.5+i*4.2,116-h,3.2,h,'#8fe02f',1)})
   +leds(16,18,130,18.133,'#ffb27a','#47230f',12,4)+rep(16,i=>R(16+i*18.133,140,16,24,[0,3,6,10,12,14].includes(i)?'#ff7a2a':i%4?'#37373b':'#4a4a4f',3))+rep(6,i=>R(16+i*48.6,170,45,14,i==2?'#a8ff3d':'#2c2c2f',3)),
+ razzia:()=>{const q=rnd(31),V='#7ef3da',N='#eadfc4',K=[N,N,'#a9cfe4',N,'#f2ab94','#c4d8a2',N,'#cfb9e6',N,'#f0d27a','#a9cfe4','#f2ab94','#c4d8a2',N,'#f0d27a',N],on=[2,5,8,15];
+  return body('#201E1C')+nome('RAZ'+ts('ZIA',V))+R(98,15,60,24,'#05100f',4)+T(111,33,'150',V,16)+R(16,48,142,64,'#05100f',5)+R(40,52,92,56,'#0e2b27',0)
+  +rep(32,i=>{const e=Math.exp(-(i%16)/7)*(i<16?1:.72),h=(3+e*23*(.6+.4*q())).toFixed(1);return R((21+i*4.18).toFixed(1),(80-h).toFixed(1),2.8,(h*2).toFixed(1),i>4&&i<27?V:'#2f7d71',1.2)})
+  +rep(2,i=>R(39+i*92,52,2.4,56,'#ff4a22',0)+`<path d="M${i?133.4:39} 108h${i?-10:10}v-10z" fill="#ff4a22"/>`)
+  +[-60,20,80,-20].map((a,i)=>dial(33+i*36,136,10.5,N,a,'#0b0a09')).join('')+R(16,162,44,24,'#ff4a22',4)+L('M34.500 168.500L43.500 174L34.500 179.500Z','#fff',3)+rep(3,i=>R(66+i*32,162,28,24,'#3a3733',4))+C(80,174,4.500,'#ff4a22')
+  +rep(16,i=>{const x=170+(i%4)*34.6,y=15+(i>>2)*43.6,o=on.includes(i);return R(x,y+2.5,30.5,38,'#0b0a09',4)+R(x,y,30.5,38,o?'#ff4a22':'#4a4640',4)+(o?'':`<rect class="st" style="--n:${(i*5)%16};--on:#ff4a22;--off:#4a4640" x="${x}" y="${y}" width="30.500" height="38" rx="4" fill="#4a4640"/>`)+`<path d="M${x+2.5} ${y+4+(i%3)*.7}l25.500 ${i%2?-.7:.7} -.7 4.500 .7 5-25.500 ${i%2?.7:-.7} .8-5z" fill="${K[i]}"/>`+[.4,1,.65,.3].map((k,j)=>R(x+7+j*4.8,(y+27-k*6).toFixed(1),2.4,(k*12).toFixed(1),o?'#fff':'#8d877b',1.2)).join('')})},
  kf9:()=>body('#858B93')+R(5,5,310,190,'#151618',10)+nome('KF-9')+R(72,15,150,24,'#1d0506',4)+T(82,32,'KICKFORGE','#ff3b30',13)+R(228,15,76,24,'#1d0506',4)+T(249,33.5,'158','#ff3b30',17)
   +rep(2,m=>R(16,46+m*54,288,48,'#202225',5)+R(21,51+m*54,46,38,'#160405',3)+L(m?'M26 126c4-16 12-24 18-8s8 20 19 6':'M26 84C28 52 34 58 40 72s12 10 23 11','#ff3b30',2)+dials(7,88,69+m*54,32.6,9,'#c9ccd1',m*3+2))
   +rep(14,i=>R(16+i*14.9,154,13.6,32,'#E9E7E1',2))+rep(14,i=>[2,6,9,13].includes(i)?'':R(25+i*14.9,154,9,19,'#101113',1))+rep(3,i=>R(229+i*25.5,154,24,32,i?'#34373c':'#ff3b30',3)),
